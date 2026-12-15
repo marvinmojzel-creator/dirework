@@ -4,6 +4,7 @@ import type { DbClient } from "@dirework/db";
 import * as schema from "@dirework/db/schema";
 
 import {
+  addDays,
   localDay,
   retentionCutoff,
   statsWindowStart,
@@ -145,6 +146,25 @@ export function countTaskDoneStmt(
     });
 }
 
+// Immediately follows countTaskDoneStmt in the same batch. A lost completion
+// race leaves changes() at zero. Keep aggregates only for check-in participants.
+export function countViewerDoneStmt(db: DbClient, id: string, day: string) {
+  const daily = schema.viewerTaskDay;
+  return db
+    .insert(daily)
+    .select(sql`
+    select author_twitch_id, ${day}, 1 from task
+    where id = ${id} and changes() > 0
+    and exists(select 1 from viewer_checkin where twitch_id = task.author_twitch_id)
+    and exists(select 1 from task_style where case when json_valid(design_json)
+      then json_extract(design_json,'$.checkin.enabled') = 1 else 0 end)
+  `)
+    .onConflictDoUpdate({
+      target: [daily.twitchId, daily.day],
+      set: { done: sql`${daily.done} + 1` },
+    });
+}
+
 /**
  * Delete stats rows past STATS_RETENTION_DAYS: a primary-key range DELETE, run when a timer
  * starts (a session boundary, like the done-task purge) and never on a poll. The cutoff is a
@@ -152,10 +172,16 @@ export function countTaskDoneStmt(
  */
 export async function pruneDailyStats(db: DbClient, now: number = Date.now()): Promise<number> {
   try {
-    const removed = await db
-      .delete(schema.dailyStat)
-      .where(lt(schema.dailyStat.day, retentionCutoff(now)))
-      .returning({ day: schema.dailyStat.day });
+    const [removed] = await db.batch([
+      db
+        .delete(schema.dailyStat)
+        .where(lt(schema.dailyStat.day, retentionCutoff(now)))
+        .returning({ day: schema.dailyStat.day }),
+      db
+        .delete(schema.viewerTaskDay)
+        .where(lt(schema.viewerTaskDay.day, addDays(localDay(now, null), -16))),
+      db.delete(schema.viewerCheckin).where(lt(schema.viewerCheckin.day, retentionCutoff(now))),
+    ]);
     return removed.length;
   } catch {
     return 0;

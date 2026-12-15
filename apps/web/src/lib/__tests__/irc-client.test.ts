@@ -336,6 +336,7 @@ describe("TwitchIrcClient chat", () => {
     expect(onChat).toHaveBeenCalledWith({
       username: "streamer",
       displayName: "Streamer",
+      badges: ["broadcaster/1"],
       twitchId: "42",
       message: "!task hi",
       color: "#00FF00",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "next/navigation";
 
@@ -18,7 +19,7 @@ export default function TaskListOverlayPage() {
   // Polls the api worker directly (token auth, no cookies) — see timer
   // overlay for rationale. Last successful payload is kept across failed
   // refetches so the OBS source never blanks on a transient error.
-  const { data, dataUpdatedAt } = useQuery({
+  const { data, dataUpdatedAt, refetch } = useQuery({
     queryKey: ["overlay", "taskList", token],
     queryFn: () => publicTrpc.overlay.getTaskList.mutate({ token }),
     enabled: Boolean(token),
@@ -31,6 +32,13 @@ export default function TaskListOverlayPage() {
   // Nothing until the first payload lands, and nothing for an invalid or reset
   // token (null) — a stale URL goes blank instead of showing "No tasks yet".
   const view = taskOverlayView(data);
+  const card = data && "checkin" in data ? data.checkin : null;
+  // Refresh once at expiry so a newly assigned focus appears with the board.
+  useEffect(() => {
+    if (!card || (preview && document.hidden)) return;
+    const timeout = setTimeout(() => void refetch(), card.remaining + 30);
+    return () => clearTimeout(timeout);
+  }, [card, preview, refetch]);
   // A source left open across a deploy reloads once the new build is live (the list has no
   // moment safer than another; it blanks for about one poll).
   useReloadAfterDeploy(dataUpdatedAt, true);
@@ -47,7 +55,7 @@ export default function TaskListOverlayPage() {
 
   return (
     <FontGate className="h-screen w-screen bg-transparent p-4">
-      <TaskListDisplay config={view.config} tasks={tasks} counts={view.counts} />
+      <TaskListDisplay config={view.config} tasks={tasks} counts={view.counts} checkin={card} />
     </FontGate>
   );
 }

@@ -239,8 +239,8 @@ describe("markTaskDone atomicity", () => {
     const done = await markTaskDone(db, "t1");
 
     expect(batchSpy).toHaveBeenCalledOnce();
-    // complete, count (stats), promote
-    expect(batchSpy.mock.calls[0]?.[0]).toHaveLength(3);
+    // complete, count global and viewer stats, promote
+    expect(batchSpy.mock.calls[0]?.[0]).toHaveLength(4);
     expect(batchSpy.mock.calls[0]?.[0]?.[1]).toEqual({ kind: "count-done" });
     expect(setSpy.mock.calls[0]?.[0]).toMatchObject({ status: "done" });
     expect(setSpy.mock.calls[1]?.[0]).toMatchObject({ status: "active" });
@@ -257,9 +257,9 @@ describe("markTaskDone atomicity", () => {
 
     await markTaskDone(db, "t3");
 
-    // complete + count (stats) only: no promote statement.
+    // complete + count global and viewer stats only, no promote statement.
     expect(batchSpy).toHaveBeenCalledOnce();
-    expect(batchSpy.mock.calls[0]?.[0]).toHaveLength(2);
+    expect(batchSpy.mock.calls[0]?.[0]).toHaveLength(3);
     expect(setSpy.mock.calls.map(([values]) => values.status)).toEqual(["done"]);
   });
 
@@ -276,6 +276,7 @@ describe("replaceActiveTask atomicity", () => {
     const batchSpy = vi.fn(async (_statements: unknown[]) => [
       { success: true },
       [{ id: "old", status: "done" }],
+      { success: true },
       { success: true },
       [{ id: "new", status: "active", text: "next task" }],
     ]);
@@ -312,8 +313,8 @@ describe("replaceActiveTask atomicity", () => {
     );
 
     expect(batchSpy).toHaveBeenCalledOnce();
-    // insert replacement, complete, count (stats), activate
-    expect(batchSpy.mock.calls[0]?.[0]).toHaveLength(4);
+    // insert replacement, complete, count global and viewer stats, activate
+    expect(batchSpy.mock.calls[0]?.[0]).toHaveLength(5);
     expect(setSpy.mock.calls).toEqual([
       [{ status: "done", completedAt: expect.any(Date) }],
       [{ status: "active" }],
@@ -325,6 +326,7 @@ describe("replaceActiveTask atomicity", () => {
     const batchSpy = vi.fn(async (_statements: unknown[]) => [
       { success: true },
       [],
+      { success: true },
       { success: true },
       [],
     ]);

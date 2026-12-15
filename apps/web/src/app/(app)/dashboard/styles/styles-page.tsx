@@ -151,7 +151,10 @@ function StylesEditor({ config }: { config: ConfigData }) {
   const applyTheme = useCallback(
     (theme: ThemePreset) => {
       setTimerStyles(theme.timerStyles);
-      setTaskStyles(theme.taskStyles);
+      setTaskStyles((previous) => ({
+        ...theme.taskStyles,
+        design: { ...theme.taskStyles.design, checkin: previous.design.checkin },
+      }));
     },
     [setTimerStyles, setTaskStyles],
   );
@@ -259,7 +262,11 @@ function StylesEditor({ config }: { config: ConfigData }) {
                 <TimerStyleEditor styles={timerStyles} onChange={setTimerStyles} />
               </TabsContent>
               <TabsContent value="tasks">
-                <TaskStyleEditor styles={taskStyles} onChange={setTaskStyles} />
+                <TaskStyleEditor
+                  styles={taskStyles}
+                  onChange={setTaskStyles}
+                  onTimerChange={setTimerStyles}
+                />
               </TabsContent>
               <TabsContent value="labels">
                 <PhaseLabelsEditor labels={phaseLabels} onChange={labels.setDraft} />

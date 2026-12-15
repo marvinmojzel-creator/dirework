@@ -11,25 +11,26 @@ Theme Center editor for the task-list overlay's styles: the Tasks tab of `/dashb
 
 ## Anatomy
 
-Stacked `SectionGroup`s built from `FieldRow` rows:
+Stacked `SectionGroup`s built from the task field list and `FieldRow` controls.
 
 | Section | Default | Fields |
 |---|---|---|
-| Display | open | Show done tasks, Show task count, Checkboxes, Cross out done tasks (switches), Lines per task (slider 1–5) |
-| Fonts | open | Header font, Body font (`FontSelect`) |
-| Header | open | Height, background, border, Font size, Font color, Padding |
-| Body | collapsed | background, border, Vertical / Horizontal padding |
-| Task item | open | background, border, Font size, Font color, Fallback username color, Padding, Margin bottom, Max width |
-| Done tasks | collapsed | background, Font color |
-| Checkbox | collapsed | Size, background, border, margins, Tick icon (`IconPickerRow`), Tick size, Tick color |
-| Bullet | collapsed, only when checkboxes are off | Icon (`IconPickerRow`), Size, Color, margins |
-| Scroll | collapsed | Enabled, Speed (px/s), Loop gap |
+| Color palettes & generator | collapsed | Eight palettes and three generated harmonies, optionally applied to the timer |
+| Check-in & focus | collapsed | Board mode, automatic check-in, focus selection, countdown, completion, checkout, help, profile, statistics and motion |
+| Colors | open | Backgrounds, text, borders, username, checkbox, and bullet colors |
+| Typography | collapsed | Fonts, text sizes and relief, tick and bullet icons |
+| Layout | collapsed | Header title and alignment, author and status visibility, tints, row spacing, shape, padding and scroll |
+| Opacity | collapsed | Background opacity for each part |
+| Widget glass | collapsed | Master switch, light color, main surface material and lighting |
+| Header glass | collapsed | Independent material and lighting for the title bar |
+| Card glass | collapsed | Independent material and lighting for the cards grouped by author |
 
 ## Props and variants
 
 | Prop | Type | Notes |
 |---|---|---|
 | `styles` | `TaskStylesConfig` | Controlled |
+| `onTimerChange` | Optional timer setter | Enables timer palette sync |
 | `onChange` | `Dispatch<SetStateAction<TaskStylesConfig>>` | The page's state setter; every edit is an updater on the current draft, and nested objects (e.g. `body.padding`) are copied by the editor |
 
 ## States
@@ -44,7 +45,7 @@ Stacked `SectionGroup`s built from `FieldRow` rows:
 
 ## Do / Don't
 
-- **Do** compose from `BackgroundFields` / `BorderFields` / `MarginFields` rather than repeating rows.
+- **Do** use the shared glass controls and bounds for each surface.
 - **Do** keep the edit-then-Save model; the page's Save bar persists, and e2e expects "Styles saved".
 - **Don't** add a field the server's task style schema doesn't accept.
 - **Don't** open every section by default; rarely-tuned groups start collapsed.

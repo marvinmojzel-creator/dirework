@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ACTIVE_ROW_TINT_PERCENT,
   AUTHOR_COUNT_OPACITY,
-  AUTHOR_HEADER_TINT_PERCENT,
   HEADER_COUNT_OPACITY,
   MORE_FOOTER_OPACITY,
   TIMER_CYCLE_OPACITY,
@@ -19,7 +17,7 @@ import { composite, contrastRatio, parseHex } from "./helpers/wcag";
  *   - the header and the body are translucent over the stream; the task group
  *     (`task.background`) is composited over the body;
  *   - the fallback username sits on the author header, which tints that group
- *     with the username color itself (AUTHOR_HEADER_TINT_PERCENT);
+ *     with the username color itself (the preset's author tint);
  *   - the focus row is a username-color tint over the group (its task text and
  *     "Active" label sit on it); a "Started" row has no tint;
  *   - done text sits on `taskDone.background` composited over that group.
@@ -66,8 +64,8 @@ describe.each(themePresets)("$name preset task overlay contrast", (preset) => {
     );
     const username = parseHex(styles.task.usernameColor);
     const taskText = parseHex(styles.task.fontColor);
-    const authorHeader = composite(username, AUTHOR_HEADER_TINT_PERCENT / 100, group);
-    const activeRow = composite(username, ACTIVE_ROW_TINT_PERCENT / 100, group);
+    const authorHeader = composite(username, styles.design.layout.authorTint / 100, group);
+    const activeRow = composite(username, styles.design.layout.activeTint / 100, group);
     const doneRow = composite(
       parseHex(styles.taskDone.background.color),
       styles.taskDone.background.opacity,

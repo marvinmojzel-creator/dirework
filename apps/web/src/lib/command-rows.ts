@@ -68,7 +68,30 @@ export const metaCommands: CommandRow[] = [
  * meta commands.
  */
 export const taskCommands: CommandRow[] = [
-  { command: "!task", usage: "!task [task]", description: "Add a task", permission: "everyone" },
+  {
+    command: "!checkin",
+    usage: "!checkin",
+    description: "Open your page and restore saved tasks (Check-in mode)",
+    permission: "everyone",
+  },
+  {
+    command: "!mypage",
+    usage: "!mypage",
+    description: "Show your numbered page again (Check-in mode)",
+    permission: "everyone",
+  },
+  {
+    command: "!checkout",
+    usage: "!checkout",
+    description: "Leave the board and save open tasks (Check-in mode)",
+    permission: "everyone",
+  },
+  {
+    command: "!task",
+    usage: "!task Read; Write",
+    description: "Add a task or separate multiple tasks with semicolons in Check-in mode",
+    permission: "everyone",
+  },
   {
     command: "!done",
     usage: "!done or !done [#]",

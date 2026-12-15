@@ -42,9 +42,9 @@ describe("task overlay text", () => {
 
   it("tints only the focus row, never a started one", () => {
     expect(source).toMatch(
-      /: isActive\s*\?\s*`color-mix\(in srgb, \$\{config\.task\.usernameColor\} \$\{ACTIVE_ROW_TINT_PERCENT\}%/,
+      /: isActive\s*\?\s*`color-mix\(in srgb, \$\{config\.task\.usernameColor\} \$\{activeTint\}%/,
     );
-    expect(source).not.toMatch(/started[^\n]*ACTIVE_ROW_TINT_PERCENT/);
+    expect(source).not.toMatch(/started[^\n]*activeTint/);
   });
 
   it("hides whole rows and groups through fitStaticList, without moving layout", () => {

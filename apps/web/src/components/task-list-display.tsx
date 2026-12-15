@@ -5,7 +5,16 @@
 // so the preview matches the overlay. Style values are interpolated into inline CSS here;
 // saved values have passed the allowlist schemas in config-shared (cssColorSchema etc.).
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { sanitizeDisplayText } from "@dirework/api/chat-text";
 import { clampTaskLines } from "@dirework/api/config-defaults";
@@ -13,20 +22,22 @@ import { clampTaskLines } from "@dirework/api/config-defaults";
 import { countDoneByAuthor, groupTasksByAuthor } from "@/lib/task-utils";
 import {
   ACTIVE_LABEL_MIN_PX,
-  ACTIVE_ROW_TINT_PERCENT,
   AUTHOR_COUNT_OPACITY,
-  AUTHOR_HEADER_TINT_PERCENT,
   HEADER_COUNT_OPACITY,
   fitStaticList,
   MORE_FOOTER_OPACITY,
   type StaticListFit,
-  TASK_ROW_GAP_PX,
   taskStatusLabel,
 } from "@/lib/overlay-view";
+import { taskGlassProps, checkinStyle } from "@/lib/task-glass";
 import { colorWithOpacity, quoteFontFamily } from "@/lib/timer-utils";
 import type { Task, TaskGroup } from "@/lib/task-utils";
 // Style shape comes from the shared config source of truth (audit M4)
 import type { TaskStylesConfig } from "@/lib/config-types";
+import type { CheckinCard } from "@dirework/api/task-design";
+
+import { checkinPlacement } from "@/lib/checkin-layout";
+import { AutoScale } from "@/components/auto-scale";
 import { OverlayIcon } from "@/components/overlay-icon";
 
 /**
@@ -160,8 +171,8 @@ function StaticList({ children, config }: { children: React.ReactNode; config: T
     const content = contentRef.current;
     const footer = footerRef.current;
     if (!area || !content || !footer) return;
-    // The clip box sits at the area's top edge and is the offsetParent of the
-    // groups and their rows, so every edge is measured from the top of the area.
+    // Each card is positioned so its glass texture stays inside its edges.
+    // Express the row offsets relative to the list's clip box.
     const groupEls = Array.from(content.querySelectorAll<HTMLElement>("[data-task-group]"));
     const rowEls = groupEls.map((groupEl) =>
       Array.from(groupEl.querySelectorAll<HTMLElement>("[data-task-row]")),
@@ -170,10 +181,14 @@ function StaticList({ children, config }: { children: React.ReactNode; config: T
     // would force another style recalc.
     const footerBoxHeight = footer.offsetHeight;
     const fit = fitStaticList(
-      groupEls.map((groupEl, g) => ({
-        bottom: groupEl.offsetTop + groupEl.offsetHeight,
-        rowBottoms: (rowEls[g] ?? []).map((row) => row.offsetTop + row.offsetHeight),
-      })),
+      groupEls.map((groupEl, g) => {
+        const groupTop = groupEl.offsetTop;
+        const rowsTop = groupTop + groupEl.clientTop;
+        return {
+          bottom: groupTop + groupEl.offsetHeight,
+          rowBottoms: (rowEls[g] ?? []).map((row) => rowsTop + row.offsetTop + row.offsetHeight),
+        };
+      }),
       area.clientHeight,
       footerBoxHeight,
     );
@@ -241,7 +256,8 @@ function TaskItem({
 }) {
   const isDone = task.status === "done";
   const isActive = task.status === "active";
-  const statusLabel = taskStatusLabel(task.status);
+  const { activeTint, rowGap, showStatusLabels } = config.design.layout;
+  const statusLabel = showStatusLabels ? taskStatusLabel(task.status) : null;
 
   return (
     <div
@@ -251,11 +267,11 @@ function TaskItem({
         backgroundColor: isDone
           ? colorWithOpacity(config.taskDone.background.color, config.taskDone.background.opacity)
           : isActive
-            ? `color-mix(in srgb, ${config.task.usernameColor} ${ACTIVE_ROW_TINT_PERCENT}%, transparent)`
+            ? `color-mix(in srgb, ${config.task.usernameColor} ${activeTint}%, transparent)`
             : "transparent",
         borderRadius: config.task.border.radius,
         padding: config.task.padding,
-        marginBottom: isLast ? 0 : TASK_ROW_GAP_PX,
+        marginBottom: isLast ? 0 : rowGap,
         maxWidth: config.task.maxWidth,
         // No extra row-wide fade for done rows: it multiplied over the
         // configured `taskDone.fontColor`, so the color the streamer picked (and
@@ -360,17 +376,26 @@ function TaskItem({
  * then their rows. On the overlay `group.done` comes from server totals, so it can exceed the
  * done rows actually shown.
  */
-function AuthorGroup({ group, config }: { group: TaskGroup; config: TaskStylesConfig }) {
-  // Twitch chat color first, then the configured username color, then white.
-  const authorColor = group.authorColor || config.task.usernameColor || "#ffffff";
+function AuthorGroup({
+  group,
+  config,
+  glass,
+}: {
+  group: TaskGroup;
+  config: TaskStylesConfig;
+  glass: ReturnType<typeof taskGlassProps>;
+}) {
+  const { authorTint, useTwitchColors, showAuthorNames, showAuthorProgress } = config.design.layout;
+  const authorColor =
+    (useTwitchColors && group.authorColor) || config.task.usernameColor || "#ffffff";
 
   return (
     <div
+      {...glass}
       data-task-group
-      data-overlay-glass={
-        config.body.background.glass && config.task.background.opacity > 0 ? "card" : undefined
-      }
+      className="relative"
       style={{
+        ...glass?.style,
         backgroundColor: colorWithOpacity(
           config.task.background.color,
           config.task.background.opacity,
@@ -385,41 +410,103 @@ function AuthorGroup({ group, config }: { group: TaskGroup; config: TaskStylesCo
       }}
     >
       {/* Author header */}
-      <div
-        className="flex items-center justify-between"
-        style={{
-          padding: config.task.padding,
-          borderBottom: `${config.task.border.width} solid ${config.task.border.color}`,
-          backgroundColor: `color-mix(in srgb, ${authorColor} ${AUTHOR_HEADER_TINT_PERCENT}%, transparent)`,
-        }}
-      >
-        <span
-          className="truncate font-bold"
-          dir="auto"
+      {(showAuthorNames || showAuthorProgress) && (
+        <div
+          className="flex items-center justify-between gap-2"
           style={{
-            color: authorColor,
-            fontSize: config.task.fontSize,
+            padding: config.task.padding,
+            borderBottom: `${config.task.border.width} solid ${config.task.border.color}`,
+            backgroundColor: `color-mix(in srgb, ${authorColor} ${authorTint}%, transparent)`,
           }}
         >
-          {sanitizeDisplayText(group.authorDisplayName)}
-        </span>
-        <span
-          style={{
-            color: config.task.fontColor,
-            fontSize: `calc(${config.task.fontSize} * 0.75)`,
-            opacity: AUTHOR_COUNT_OPACITY,
-            whiteSpace: "nowrap",
-            marginLeft: "8px",
-          }}
-        >
-          {group.done}/{group.pending + group.done}
-        </span>
-      </div>
+          {showAuthorNames && (
+            <span
+              className="truncate font-bold"
+              dir="auto"
+              style={{
+                color: authorColor,
+                fontSize: config.task.fontSize,
+              }}
+            >
+              {config.design.checkin.badges &&
+                group.tasks[0]?.badges?.map(
+                  (badge) =>
+                    badge.image && (
+                      // biome-ignore lint/performance/noImgElement: same pre-sized Twitch CDN asset as the personal page.
+                      <img
+                        key={badge.label}
+                        alt={badge.label}
+                        src={badge.image}
+                        referrerPolicy="no-referrer"
+                        className="mr-1 inline-block"
+                        style={{ width: "1em", height: "1em", verticalAlign: "-.12em" }}
+                      />
+                    ),
+                )}
+              {sanitizeDisplayText(group.authorDisplayName)}
+            </span>
+          )}
+          {showAuthorProgress && (
+            <span
+              className="ml-auto shrink-0"
+              style={{
+                color: config.task.fontColor,
+                fontSize: `calc(${config.task.fontSize} * 0.75)`,
+                opacity: AUTHOR_COUNT_OPACITY,
+              }}
+            >
+              {group.done}/{group.pending + group.done}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Tasks */}
       {group.tasks.map((task, i) => (
         <TaskItem key={task.id} task={task} config={config} isLast={i === group.tasks.length - 1} />
       ))}
+    </div>
+  );
+}
+
+// The standard OBS source never requests the personal-page chunk.
+const CheckinPage = lazy(() => import("./task-checkin"));
+
+function CommandBox({ config }: { config: TaskStylesConfig }) {
+  const c = config.design.checkin;
+  const hints = [
+    ...(c.enabled
+      ? [
+          "!checkin Join",
+          "!mypage List",
+          "!focus #1",
+          ...(c.allowCheckout ? ["!checkout Leave"] : []),
+        ]
+      : []),
+    ...sanitizeDisplayText(c.help).split("·"),
+  ];
+  return (
+    <div
+      className="ci-help"
+      style={{
+        color: config.task.fontColor,
+        fontSize: `clamp(14px,calc(${config.task.fontSize} * .78),22px)`,
+        backgroundColor: colorWithOpacity(
+          config.body.background.color,
+          config.body.background.opacity,
+        ),
+      }}
+    >
+      {[...new Set(hints)].map((hint) => {
+        const [cmd, ...words] = hint.trim().split(/\s+/);
+        return (
+          cmd && (
+            <span key={hint}>
+              <b style={{ color: config.task.usernameColor }}>{cmd}</b> {words.join(" ")}
+            </span>
+          )
+        );
+      })}
     </div>
   );
 }
@@ -432,74 +519,146 @@ export function TaskListDisplay({
   config,
   tasks,
   counts,
+  checkin,
+  preview = false,
 }: {
   config: TaskStylesConfig;
   tasks: Task[];
+  checkin?: CheckinCard | null;
+  preview?: boolean;
   /**
    * Server-side totals. The server returns only the newest done tasks (and
    * none when showDone is off), so the header counter must come from these,
    * not from `tasks`. Omitted for local previews, which count `tasks`.
    */
-  counts?: { open: number; done: number; doneByAuthor: Record<string, number> };
+  counts?: {
+    open: number;
+    done: number;
+    openByAuthor?: Record<string, number>;
+    doneByAuthor: Record<string, number>;
+  };
 }) {
-  const displayTasks = config.display.showDone ? tasks : tasks.filter((t) => t.status !== "done");
+  const mode = config.design.checkin;
+  const [expired, setExpired] = useState("");
+  useEffect(() => {
+    if (!checkin || preview) return;
+    const timer = setTimeout(() => setExpired(checkin.key), checkin.remaining);
+    return () => clearTimeout(timer);
+  }, [checkin, preview]);
+  const placement = checkinPlacement(mode);
+  const personal =
+    mode.enabled && checkin && expired !== checkin.key ? (
+      <Suspense fallback={null}>
+        <CheckinPage key={checkin.key} config={config} card={checkin} anchor={placement?.anchor} />
+      </Suspense>
+    ) : null;
+  if (!placement && personal) return personal;
+  const displayTasks = mode.enabled
+    ? tasks.filter((t) => t.status === "active")
+    : config.display.showDone
+      ? tasks
+      : tasks.filter((t) => t.status !== "done");
   // Per-author done totals come from the server too (or, for a local preview,
   // from the full list) so hiding done rows doesn't zero the group headers.
   const groups = groupTasksByAuthor(displayTasks, counts?.doneByAuthor ?? countDoneByAuthor(tasks));
+  if (mode.enabled) {
+    const totals =
+      counts?.openByAuthor ??
+      Object.fromEntries(groupTasksByAuthor(tasks).map((g) => [g.authorKey, g.pending]));
+    for (const group of groups) group.pending = totals[group.authorKey] ?? group.pending;
+  }
   const doneCount = counts?.done ?? tasks.filter((t) => t.status === "done").length;
   const totalCount = counts ? counts.open + counts.done : tasks.length;
-  const glass = config.body.background.glass;
+  const { glass, layout, typography } = config.design;
+  const glassEnabled = config.body.background.glass;
+  const headerGlass = taskGlassProps(
+    glassEnabled,
+    glass.header,
+    config.header.background.opacity,
+    glass.lightColor,
+  );
+  const bodyGlass = taskGlassProps(
+    glassEnabled,
+    glass.panel,
+    config.body.background.opacity,
+    glass.lightColor,
+  );
+  const cardGlass = taskGlassProps(
+    glassEnabled,
+    glass.cards,
+    config.task.background.opacity,
+    glass.lightColor,
+  );
+  const cards = groups.map((group) => (
+    <AuthorGroup key={group.authorKey} group={group} config={config} glass={cardGlass} />
+  ));
 
-  return (
+  const board = (
     <div
       className="flex h-full w-full flex-col"
-      style={{ fontFamily: quoteFontFamily(config.fonts.body) }}
+      data-turn={mode.enabled ? mode.effect : undefined}
+      data-task-text-relief={typography.depth > 0 ? typography.relief : undefined}
+      style={
+        {
+          fontFamily: quoteFontFamily(config.fonts.body),
+          gap: layout.headerGap,
+          ...checkinStyle(config),
+          "--task-text-depth": `${typography.depth}px`,
+        } as CSSProperties
+      }
     >
       {/* Header */}
-      <div
-        data-overlay-glass={glass && config.header.background.opacity > 0 ? "header" : undefined}
-        className="flex flex-shrink-0 items-center justify-between"
-        style={{
-          height: config.header.height,
-          backgroundColor: colorWithOpacity(
-            config.header.background.color,
-            config.header.background.opacity,
-          ),
-          borderWidth: config.header.border.width,
-          borderStyle: "solid",
-          borderColor: config.header.border.color,
-          borderRadius: config.header.border.radius,
-          padding: config.header.padding,
-          fontFamily: quoteFontFamily(config.fonts.header),
-        }}
-      >
-        <span
-          className="font-bold"
+      {layout.showHeader && (
+        <div
+          {...headerGlass}
+          className="flex flex-shrink-0 items-center gap-2"
           style={{
-            fontSize: config.header.fontSize,
-            color: config.header.fontColor,
+            ...headerGlass?.style,
+            height: config.header.height,
+            backgroundColor: colorWithOpacity(
+              config.header.background.color,
+              config.header.background.opacity,
+            ),
+            borderWidth: config.header.border.width,
+            borderStyle: "solid",
+            borderColor: config.header.border.color,
+            borderRadius: config.header.border.radius,
+            padding: config.header.padding,
+            fontFamily: quoteFontFamily(config.fonts.header),
           }}
         >
-          Tasks
-        </span>
-        {config.display.showCount && (
           <span
+            className="min-w-0 flex-1 truncate font-bold"
             style={{
               fontSize: config.header.fontSize,
               color: config.header.fontColor,
-              opacity: HEADER_COUNT_OPACITY,
+              textAlign: layout.titleAlignment,
             }}
           >
-            {doneCount}/{totalCount}
+            {sanitizeDisplayText(layout.title)}
           </span>
-        )}
-      </div>
+          {config.display.showCount && (
+            <span
+              style={{
+                fontSize: config.header.fontSize,
+                color: config.header.fontColor,
+                opacity: HEADER_COUNT_OPACITY,
+              }}
+              className="shrink-0"
+            >
+              {doneCount}/{totalCount}
+            </span>
+          )}
+        </div>
+      )}
 
+      {mode.showHelp && <CommandBox config={config} />}
       {/* Body with task list */}
       <div
-        data-overlay-glass={glass && config.body.background.opacity > 0 ? "body" : undefined}
+        {...bodyGlass}
         className="flex flex-1 flex-col overflow-hidden"
         style={{
+          ...bodyGlass?.style,
           backgroundColor: colorWithOpacity(
             config.body.background.color,
             config.body.background.opacity,
@@ -526,18 +685,27 @@ export function TaskListDisplay({
             pixelsPerSecond={config.scroll.pixelsPerSecond}
             gapBetweenLoops={config.scroll.gapBetweenLoops}
           >
-            {groups.map((group) => (
-              <AuthorGroup key={group.authorKey} group={group} config={config} />
-            ))}
+            {cards}
           </InfiniteScroll>
         ) : (
-          <StaticList config={config}>
-            {groups.map((group) => (
-              <AuthorGroup key={group.authorKey} group={group} config={config} />
-            ))}
-          </StaticList>
+          <StaticList config={config}>{cards}</StaticList>
         )}
       </div>
     </div>
+  );
+  if (!placement) return board;
+  return (
+    <AutoScale margin={1}>
+      <div className="relative" style={placement.frame} data-checkin-side={mode.position}>
+        <div className="absolute" style={placement.board} data-checkin-board>
+          {board}
+        </div>
+        {personal && (
+          <div className="absolute" style={placement.panel} data-checkin-panel>
+            {personal}
+          </div>
+        )}
+      </div>
+    </AutoScale>
   );
 }

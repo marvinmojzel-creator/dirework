@@ -45,7 +45,9 @@ describe.each(editors)("$name style sections", ({ name, fields, defaults, preset
   });
 
   it("puts every field in a known section, and every section has fields", () => {
-    const ids = STYLE_SECTIONS.map((s) => s.id);
+    const ids = STYLE_SECTIONS.map((s) => s.id).filter(
+      (id) => name === "task" || (id !== "checkin" && !id.startsWith("glass-")),
+    );
     for (const field of fields) expect(ids).toContain(field.section);
     for (const id of ids) expect(fields.some((f) => f.section === id)).toBe(true);
   });
@@ -74,7 +76,11 @@ describe.each(editors)("$name style sections", ({ name, fields, defaults, preset
 
   it("files colors under Colors and opacities under Opacity", () => {
     for (const field of fields) {
-      if (field.kind === "color") expect(field.section, field.path).toBe("colors");
+      if (field.kind === "color") {
+        expect(field.section, field.path).toBe(
+          field.path === "design.glass.lightColor" ? "glass-panel" : "colors",
+        );
+      }
       if (field.kind === "opacity") expect(field.section, field.path).toBe("opacity");
     }
   });

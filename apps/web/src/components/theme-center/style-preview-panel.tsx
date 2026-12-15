@@ -18,13 +18,13 @@ import {
   PREVIEW_REMAINING_MS,
   PREVIEW_TASKS,
   STREAM_CANVAS,
-  TASKS_SOURCE,
   previewSceneLayout,
   sourceSizeLabel,
   timerSourceSize,
   type SceneSource,
   type Size,
 } from "@/lib/preview-session";
+import { taskSourceSize } from "@/lib/checkin-layout";
 import type { TimerState } from "@/lib/timer-utils";
 import { cn } from "@/lib/utils";
 import { AutoScale } from "@/components/auto-scale";
@@ -147,7 +147,17 @@ function Source({
         at ? "absolute" : "relative",
         selected && "outline-6 outline-offset-6 outline-link",
       )}
-      style={{ width: size.width, height: size.height, left: at?.x, top: at?.y }}
+      style={{
+        width: size.width,
+        height: size.height,
+        left: at?.x,
+        top: at?.y,
+        ...(at &&
+          at.width !== size.width && {
+            transform: `scale(${at.width / size.width})`,
+            transformOrigin: "top left",
+          }),
+      }}
     >
       {children}
     </div>
@@ -181,6 +191,7 @@ export function StylePreviewPanel({
   const [pausedRemaining, setPausedRemaining] = useState(PREVIEW_REMAINING_MS);
   const [backdrop, setBackdrop] = useState<Backdrop>("dark");
   const [target, setTarget] = useState<PreviewTarget>("timer");
+  const [profile, setProfile] = useState(false);
   const [closeUp, setCloseUp] = useState(false);
   // Below lg only (see the Show/Hide button); starts collapsed, so the editors lead.
   const [expanded, setExpanded] = useState(false);
@@ -217,8 +228,9 @@ export function StylePreviewPanel({
   };
 
   const timerSize = timerSourceSize(timerStyles.dimensions);
-  const layout = previewSceneLayout(timerSize);
-  const selectedSize = target === "timer" ? timerSize : TASKS_SOURCE;
+  const tasksSize = taskSourceSize(taskStyles.design.checkin);
+  const layout = previewSceneLayout(timerSize, tasksSize);
+  const selectedSize = target === "timer" ? timerSize : tasksSize;
   // The canvas takes the scene's 16:9, or the selected source's shape in a close-up.
   const frame = closeUp ? selectedSize : STREAM_CANVAS;
 
@@ -235,7 +247,35 @@ export function StylePreviewPanel({
   );
   const tasks = (
     <div className="size-full p-4">
-      <TaskListDisplay config={taskStyles} tasks={PREVIEW_TASKS} />
+      <TaskListDisplay
+        config={taskStyles}
+        tasks={PREVIEW_TASKS}
+        preview
+        checkin={
+          profile
+            ? {
+                key: "demo",
+                kind: taskStyles.design.checkin.timeoutFirst ? "choose" : "view",
+                name: "LunaStudies",
+                badges: [
+                  { label: "VIP", image: "/icons/checkin-vip.svg" },
+                  { label: "Subscriber", image: "/icons/checkin-sub.svg" },
+                ],
+                previous: "Yesterday",
+                lastWeek: 12,
+                streak: 7,
+                visits: 32,
+                duration: taskStyles.design.checkin.seconds * 1000,
+                remaining: taskStyles.design.checkin.seconds * 1000,
+                tasks: ["Read chapter 4", "Write notes", "Review flashcards"].map((text, i) => ({
+                  text,
+                  id: String(i),
+                  status: "pending",
+                })),
+              }
+            : null
+        }
+      />
     </div>
   );
 
@@ -289,13 +329,36 @@ export function StylePreviewPanel({
             <BackdropToggle value={backdrop} onChange={setBackdrop} />
           </div>
 
+          {taskStyles.design.checkin.enabled && (
+            <div className="flex items-center gap-2">
+              {["Board", "Check-in"].map((label, i) => (
+                <Button
+                  key={label}
+                  size="sm"
+                  type="button"
+                  aria-pressed={profile === Boolean(i)}
+                  variant={profile === Boolean(i) ? "default" : "outline"}
+                  onClick={() => {
+                    setProfile(Boolean(i));
+                    setTarget("tasks");
+                    setCloseUp(true);
+                  }}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
           {/* The canvas holds the overlays only; every control sits in the rows around it.
               A close-up is capped below lg so the expanded sticky bar leaves the editors
               room (the 16:9 scene is short enough at full width). */}
           <figure className={cn("m-0 w-full", closeUp && "mx-auto max-w-64 lg:max-w-none")}>
             <div
               className={cn(CANVAS, closeUp && "p-4", canvasClass)}
-              style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
+              style={{
+                aspectRatio: `${frame.width} / ${frame.height}`,
+                ...(frame.height > 1200 && { maxHeight: "60vh", marginInline: "auto" }),
+              }}
             >
               <AutoScale margin={1}>
                 {closeUp ? (
@@ -305,7 +368,7 @@ export function StylePreviewPanel({
                     className="relative"
                     style={{ width: STREAM_CANVAS.width, height: STREAM_CANVAS.height }}
                   >
-                    <Source size={TASKS_SOURCE} at={layout.tasks} selected={target === "tasks"}>
+                    <Source size={tasksSize} at={layout.tasks} selected={target === "tasks"}>
                       {tasks}
                     </Source>
                     <Source size={timerSize} at={layout.timer} selected={target === "timer"}>

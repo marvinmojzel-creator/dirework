@@ -16,7 +16,7 @@ const specDir = path.join(repoRoot, "design-system/components");
 const componentsDir = path.join(repoRoot, "apps/web/src/components");
 /** The docs landing widgets: components are the `.tsx` files; `.ts` modules are helpers or generated. */
 const docsWidgetsDir = path.join(repoRoot, "apps/fumadocs/src/app/(home)/_widgets");
-const read = (file: string) => readFileSync(file, "utf8");
+const read = (file: string) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 
 const SECTIONS = [
   "## Purpose",

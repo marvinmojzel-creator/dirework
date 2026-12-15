@@ -174,6 +174,7 @@ export interface IrcChatMessage {
   isVip: boolean;
   /** `subscriber` tag, or a `subscriber/` or `founder/` badge. */
   isSubscriber: boolean;
+  badges?: string[];
   /** `id` tag — unique per PRIVMSG; lets the server dedupe multiple bot pages. */
   messageId?: string;
 }
@@ -592,6 +593,7 @@ export class TwitchIrcClient {
       isBroadcaster,
       isVip,
       isSubscriber,
+      ...(badges && { badges: badges.split(",").slice(0, 6) }),
       messageId: msg.tags.get("id") || undefined,
     });
   }

@@ -44,6 +44,12 @@ export const COMMAND_HELP_LINES: Readonly<Record<string, string>> = {
   edit: "!edit + your task number from !today + the new words changes that task, like !edit 1 read 20 pages.",
   remove:
     "!remove + your task number from !today takes it off the list, like !remove 2. It isn't marked done, it's just gone.",
+  checkin:
+    "!checkin joins the session and opens your page. Type !checkin to restore saved tasks, then !task Read; Write to add more.",
+  mypage:
+    "!mypage shows your numbered list. Type !mypage to review your plan, then !focus #2 to change your focus.",
+  checkout:
+    "!checkout saves your open tasks and leaves the board when enabled. Type !checkout and return with !checkin.",
   focus:
     "!focus + your task number from !today makes it the one you're working on now, like !focus 2. The old one stays started if you have room, or waits in line.",
   start: `!start + your task number from !today starts it, like !start 2. You can have ${1 + MAX_STARTED_PER_AUTHOR} going at once. With nothing going yet, it becomes the one you're on now.`,

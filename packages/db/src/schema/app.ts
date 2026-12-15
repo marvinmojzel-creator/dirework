@@ -1,4 +1,12 @@
-import { sqliteTable, text, integer, real, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  primaryKey,
+  sqliteTable,
+  text,
+  integer,
+  real,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
 
@@ -269,6 +277,7 @@ export const timerStyle = sqliteTable("timer_style", {
 });
 
 export const taskStyle = sqliteTable("task_style", {
+  designJson: text("design_json").notNull().default(TASK_STYLE_COLUMN_DEFAULTS.designJson),
   id: text("id").primaryKey().default(SINGLETON_ID),
   displayShowDone: integer("display_show_done", { mode: "boolean" })
     .notNull()
@@ -523,4 +532,56 @@ export const botConfig = sqliteTable("bot_config", {
     .notNull()
     .default(TIMER_MESSAGE_COLUMN_DEFAULTS.cycleWrong),
   msgEta: text("msg_eta").notNull().default(TIMER_MESSAGE_COLUMN_DEFAULTS.eta),
+});
+
+// One local-day streak per participant. Names, badges and page timings are transient.
+export const viewerCheckin = sqliteTable(
+  "viewer_checkin",
+  {
+    twitchId: text("twitch_id").primaryKey(),
+    day: text("day").notNull(),
+    previous: text("previous"),
+    streak: integer("streak").notNull(),
+    visits: integer("visits").notNull(),
+  },
+  (table) => [index("viewer_checkin_day_idx").on(table.day)],
+);
+
+export const viewerTaskDay = sqliteTable(
+  "viewer_task_day",
+  {
+    twitchId: text("twitch_id").notNull(),
+    day: text("day").notNull(),
+    done: integer("done").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.twitchId, table.day] }),
+    index("viewer_task_day_idx").on(table.day),
+  ],
+);
+
+export const checkinSlot = sqliteTable(
+  "checkin_slot",
+  {
+    twitchId: text("twitch_id").primaryKey(),
+    displayName: text("display_name").notNull(),
+    badges: text("badges").notNull(),
+    kind: text("kind").notNull().default("view"),
+    starts: integer("starts").notNull(),
+    ends: integer("ends").notNull(),
+  },
+  (table) => [index("checkin_slot_ends_idx").on(table.ends)],
+);
+
+// Only public Twitch badge IDs and CDN paths. Never cache credentials.
+export const badgeCatalog = sqliteTable("badge_catalog", {
+  channel: text("channel").primaryKey(),
+  refreshed: integer("refreshed").notNull(),
+  images: text("images").notNull(),
+});
+
+export const viewerSession = sqliteTable("viewer_session", {
+  twitchId: text("twitch_id").primaryKey(),
+  joined: integer("joined", { mode: "boolean" }).notNull().default(false),
+  badges: text("badges").notNull().default("[]"),
 });

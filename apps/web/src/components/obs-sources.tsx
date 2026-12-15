@@ -21,6 +21,7 @@ import { ConsoleRule } from "@/components/console-rule";
 import { SecretUrlRow } from "@/components/secret-url-row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { taskSourceSize } from "@/lib/checkin-layout";
 import { overlayPath, overlayPreviewSrc } from "@/lib/overlay-view";
 import {
   type Size,
@@ -72,6 +73,7 @@ export interface ObsPreviewState {
   side: boolean;
   /** Both overlay URLs, from the console's one `user.me` observer (`useOverlayPaths`). */
   paths: Record<OverlayKind, string | null>;
+  tasksSize: Size;
 }
 
 /**
@@ -86,7 +88,9 @@ export function useObsPreview(): ObsPreviewState {
   const [preview, setPreview] = useState(false);
   const side = useMediaQuery(LG_MEDIA_QUERY);
   const paths = useOverlayPaths();
-  return { tab, setTab, preview, setPreview, side, paths };
+  const config = useQuery({ ...trpc.config.get.queryOptions(), refetchOnMount: false });
+  const tasksSize = taskSourceSize(config.data?.taskStyles?.design.checkin);
+  return { tab, setTab, preview, setPreview, side, paths, tasksSize };
 }
 
 /** Recommended OBS browser-source dimensions, beside the "add it in OBS" hint. */
@@ -110,12 +114,21 @@ function SizeChip({ size, hint }: { size: string; hint: string }) {
 }
 
 /**
- * The overlay page in a stage at its OBS source's aspect ratio (1 / 1, 7 / 8), loaded as a
+ * The overlay page in a stage at its OBS source's aspect ratio, loaded as a
  * preview (`?preview=1`) so it stops polling while the dashboard tab is hidden. `path` is the
  * plain overlay path, the one the URL row hands to OBS.
  */
-function PreviewStage({ kind, path }: { kind: OverlayKind; path: string }) {
-  const { tab, source } = SOURCES.find((s) => s.kind === kind) ?? SOURCES[0];
+function PreviewStage({
+  kind,
+  path,
+  tasksSize,
+}: {
+  kind: OverlayKind;
+  path: string;
+  tasksSize: Size;
+}) {
+  const { tab, source: base } = SOURCES.find((s) => s.kind === kind) ?? SOURCES[0];
+  const source = kind === "tasks" ? tasksSize : base;
   return (
     <div
       className="panel-inset bg-grain relative w-full overflow-hidden"
@@ -192,7 +205,14 @@ export function ObsSources({ state }: { state: ObsPreviewState }) {
                 <p className="text-xs text-muted-foreground">
                   Add the URL as a browser source in OBS
                 </p>
-                <SizeChip size={sourceSizeLabel(source)} hint={sizeHint} />
+                <SizeChip
+                  size={sourceSizeLabel(kind === "tasks" ? state.tasksSize : source)}
+                  hint={
+                    kind === "tasks" && state.tasksSize !== TASKS_SOURCE
+                      ? "Use this size for both panels. The empty check-in area stays transparent."
+                      : sizeHint
+                  }
+                />
               </div>
               <Button
                 variant="ghost"
@@ -209,7 +229,9 @@ export function ObsSources({ state }: { state: ObsPreviewState }) {
                 <span className="sr-only"> of the {kind} overlay</span>
               </Button>
               {/* Below lg only; from lg the console renders ObsPreviewColumn instead. */}
-              {preview && !side && src && <PreviewStage kind={kind} path={src} />}
+              {preview && !side && src && (
+                <PreviewStage kind={kind} path={src} tasksSize={state.tasksSize} />
+              )}
             </TabsContent>
           );
         })}
@@ -244,7 +266,7 @@ export function ObsPreviewColumn({ state }: { state: ObsPreviewState }) {
           <X />
         </Button>
       </div>
-      {src && <PreviewStage kind={state.tab} path={src} />}
+      {src && <PreviewStage kind={state.tab} path={src} tasksSize={state.tasksSize} />}
     </aside>
   );
 }

@@ -140,6 +140,7 @@ describe("read-time upgrade of never-customized style rows", () => {
         "bodyPaddingVertical",
         "bulletChar",
         "checkboxTickChar",
+        "designJson",
         "displayNumberOfLines",
         "headerBorderRadius",
         "headerBorderWidth",

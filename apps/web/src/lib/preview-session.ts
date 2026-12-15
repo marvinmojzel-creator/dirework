@@ -4,6 +4,7 @@
 
 import { DEMO_SESSION, cssLengthToPx } from "@dirework/overlay-kit";
 
+import { TASKS_SOURCE } from "./checkin-layout";
 import type { Task } from "@/lib/task-utils";
 
 /**
@@ -42,7 +43,7 @@ export interface Size {
 export const STREAM_CANVAS: Size = { width: 1920, height: 1080 };
 
 /** The recommended task-list browser source (the dashboard's size chip). */
-export const TASKS_SOURCE: Size = { width: 700, height: 800 };
+export { TASKS_SOURCE };
 
 /** The recommended timer browser source, used when its dimensions are not plain lengths. */
 export const TIMER_SOURCE_FALLBACK: Size = { width: 300, height: 300 };
@@ -78,14 +79,18 @@ export interface SceneSource extends Size {
  * edge, the timer in the top-right corner, a common co-working layout. A source larger
  * than the canvas is pinned to its edge rather than pushed off it.
  */
-export function previewSceneLayout(timer: Size): { timer: SceneSource; tasks: SceneSource } {
+export function previewSceneLayout(
+  timer: Size,
+  tasks: Size = TASKS_SOURCE,
+): { timer: SceneSource; tasks: SceneSource } {
   const place = (size: Size, x: number): SceneSource => ({
     ...size,
     x: Math.max(0, Math.min(x, STREAM_CANVAS.width - size.width)),
     y: Math.max(0, Math.min(SCENE_INSET, STREAM_CANVAS.height - size.height)),
   });
+  const fit = Math.min(1, (STREAM_CANVAS.height - SCENE_INSET * 2) / tasks.height);
   return {
-    tasks: place(TASKS_SOURCE, SCENE_INSET),
+    tasks: place({ width: tasks.width * fit, height: tasks.height * fit }, SCENE_INSET),
     timer: place(timer, STREAM_CANVAS.width - SCENE_INSET - timer.width),
   };
 }

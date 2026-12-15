@@ -95,6 +95,7 @@ export type BotIngestInput =
       /** IRC badges for "Who can add tasks". Absent from the dock's own lines. */
       isVip?: boolean;
       isSubscriber?: boolean;
+      badges?: string[];
       /** IRC message id; the server dedupes on it when two bot pages relay the same line. */
       messageId?: string;
     }
@@ -621,6 +622,7 @@ export function createBotSession({
         isMod: chat.isMod,
         isVip: chat.isVip,
         isSubscriber: chat.isSubscriber,
+        ...(chat.badges?.length && { badges: chat.badges }),
         messageId: chat.messageId,
       });
       // Standing by now: the page that took over answers chat.

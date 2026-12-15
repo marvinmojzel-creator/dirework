@@ -26,6 +26,13 @@ This file provides guidance for coding agents working on the Dirework codebase.
 - Owner to-dos (Codex auto-review, the optional docs CDN cache) + product backlog → `TODO.md`
 - Docs screenshots (capture with `bun run screenshots:capture`, lossless WebP via `cwebp`) → `apps/fumadocs/src/assets/screenshots/README.md`
 
+- Viewer check-ins and chat numbering are described in `apps/fumadocs/content/docs/chat-commands.mdx`.
+  See `packages/api/src/services/checkin-service.ts` for the queue and `design-system/components/task-checkin.md`
+  for the lazy-loaded personal page. Migration 0028 adds the slot, badge catalog and per-viewer aggregates.
+  Completion batches include a second guarded count for participating viewers after the global count.
+  Migration 0029 adds viewer sessions and page kinds. Overlay reads settle expired focus choices.
+  The check-in mode and optional help strip default to off.
+
 ## Project Overview
 
 Dirework is a Pomodoro timer and task list with Twitch chat integration for co-working
@@ -1021,7 +1028,9 @@ the selected tab and is 1.03:1 on light `--primary`. A pending edit is always `U
 e2e `40-theme-center` / `27-bot-page-handoff` compare the computed looks.
 Palette lives in `design-system/tokens.json`; OBS overlay presets are
 separate and keep their own colors. Schedule Planner Glass uses `overlay-glass.css` in the
-shared timer and task displays. All animation respects `prefers-reduced-motion`;
+shared timer and task displays. Task design options use `task_style.design_json`, with defaults
+in `packages/db/src/task-design.ts` and validation in `packages/api/src/config-shared.ts`.
+All animation respects `prefers-reduced-motion`;
 inputs ≥16px on touch (iOS zoom). Destructive actions (token regenerate, disconnect,
 clear, stop) always confirm via the AlertDialog primitive. Editors with dirty state use
 the unsaved-changes guard hook. 7 theme presets in `lib/theme-presets.ts`.

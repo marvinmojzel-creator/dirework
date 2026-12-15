@@ -16,9 +16,11 @@ import { useLayoutEffect, useRef, useState } from "react";
 export function AutoScale({
   children,
   margin = 0.98,
+  anchor,
 }: {
   children: React.ReactNode;
   margin?: number;
+  anchor?: { x: number; y: number };
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const childRef = useRef<HTMLDivElement>(null);
@@ -48,13 +50,20 @@ export function AutoScale({
   return (
     <div
       ref={containerRef}
-      className="flex h-full w-full items-center justify-center overflow-hidden"
+      className="relative flex h-full w-full items-center justify-center overflow-hidden"
     >
       <div
         ref={childRef}
         style={{
           transform: `scale(${scale ?? 1})`,
           transformOrigin: "center",
+          ...(anchor && {
+            position: "absolute",
+            left: `${anchor.x}%`,
+            top: `${anchor.y}%`,
+            transformOrigin: `${anchor.x}% ${anchor.y}%`,
+            transform: `translate(-${anchor.x}%, -${anchor.y}%) scale(${scale ?? 1})`,
+          }),
           visibility: scale === null ? "hidden" : undefined,
         }}
       >

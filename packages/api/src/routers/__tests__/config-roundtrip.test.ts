@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   buildTimerStylesConfig,
   buildTaskStylesConfig,
+  DEFAULT_TASK_STYLES,
   flattenTimerStyles,
   flattenTaskStyles,
+  taskStylesInputSchema,
 } from "../../config-shared";
 
 describe("timer styles round-trip", () => {
@@ -40,7 +42,13 @@ describe("timer styles round-trip", () => {
 
 describe("task styles round-trip", () => {
   it("flatten → add id → build → should match original nested input", () => {
+    const design = structuredClone(DEFAULT_TASK_STYLES.design);
+    design.layout.title = "Fokusliste";
+    design.glass.header.enabled = false;
+    design.glass.panel.finish = "ribbed";
+    design.glass.cards.blur = 7;
     const nested = {
+      design,
       display: {
         showDone: true,
         showCount: true,
@@ -94,10 +102,94 @@ describe("task styles round-trip", () => {
       },
     };
 
-    const flat = flattenTaskStyles(nested);
+    const flat = flattenTaskStyles(taskStylesInputSchema.parse(nested));
     const dbRow = { id: "singleton", ...flat };
     const rebuilt = buildTaskStylesConfig(dbRow as never);
 
     expect(rebuilt).toEqual(nested);
   });
+
+  it("uses the current design defaults for rows saved before the controls existed", () => {
+    const row = { ...flattenTaskStyles(DEFAULT_TASK_STYLES), designJson: "{}" };
+    expect(buildTaskStylesConfig(row as never).design).toEqual(DEFAULT_TASK_STYLES.design);
+  });
+
+  it("rejects malformed or out-of-range glass values and keeps old clients' updates optional", () => {
+    const design = structuredClone(DEFAULT_TASK_STYLES.design);
+    design.glass.cards.blur = 33;
+    expect(taskStylesInputSchema.safeParse({ design }).success).toBe(false);
+    design.glass.cards.blur = 12;
+    design.glass.lightColor = "red; opacity: 0";
+    expect(taskStylesInputSchema.safeParse({ design }).success).toBe(false);
+    expect(
+      flattenTaskStyles(taskStylesInputSchema.parse({ scroll: { enabled: false } })),
+    ).not.toHaveProperty("designJson");
+  });
+});
+
+it("preserves 0027 glass settings and validates check-in page limits", () => {
+  const { checkin, ...legacy } = structuredClone(DEFAULT_TASK_STYLES.design);
+  legacy.glass.header.finish = "metallic";
+  const built = buildTaskStylesConfig({
+    ...flattenTaskStyles(DEFAULT_TASK_STYLES),
+    designJson: JSON.stringify(legacy),
+  } as never);
+  expect(built.design.glass.header.finish).toBe("metallic");
+  expect(built.design.checkin.enabled).toBe(false);
+  for (const patch of [
+    { accent: "url(x)" },
+    { seconds: 0 },
+    { pageSize: 0 },
+    { effect: "invalid" },
+    { position: "outside" },
+    { panelGap: -1 },
+    { panelSize: 101 },
+    { panelAlign: 110 },
+    { prompt: "x".repeat(81) },
+  ]) {
+    expect(
+      taskStylesInputSchema.safeParse({ design: { ...legacy, checkin: { ...checkin, ...patch } } })
+        .success,
+    ).toBe(false);
+  }
+});
+
+it("updates the former focus defaults and preserves custom colors and copy", () => {
+  const load = (accent: string, prompt: string) => {
+    const styles = structuredClone(DEFAULT_TASK_STYLES);
+    Object.assign(styles.design.checkin, { accent, secondary: "#88e9dc", prompt, enabled: true });
+    return buildTaskStylesConfig(flattenTaskStyles(styles) as never).design.checkin;
+  };
+  expect(load("#d9b8ff", "What will you focus on?")).toMatchObject({
+    layout: "banner",
+    enabled: true,
+    prompt: "Choose your focus",
+    secondary: "#efd4ff",
+  });
+  expect(load("#abbbee", "Pick one")).toMatchObject({
+    accent: "#abbbee",
+    secondary: "#88e9dc",
+    prompt: "Pick one",
+  });
+});
+
+it("loads older check-in designs beside the board and round-trips placement", () => {
+  const styles = structuredClone(DEFAULT_TASK_STYLES);
+  const c = styles.design.checkin;
+  const { position, panelGap, panelSize, panelAlign, ...old } = c;
+  const load = (checkin: Partial<typeof c>) =>
+    buildTaskStylesConfig({
+      ...flattenTaskStyles(styles),
+      designJson: JSON.stringify({ ...styles.design, checkin }),
+    } as never).design.checkin;
+  expect(load({ ...old, enabled: true, seconds: 48 })).toMatchObject({
+    enabled: true,
+    seconds: 48,
+    position,
+    panelGap,
+    panelSize,
+    panelAlign,
+  });
+  const next = { ...c, position: "below" as const, panelGap: 72, panelSize: 65, panelAlign: 89 };
+  expect(load(next)).toEqual(next);
 });

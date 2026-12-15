@@ -36,8 +36,11 @@ describe("web worker smoke check", () => {
 
   it("points the config at the OpenNext output and binds static assets", () => {
     const config = buildSmokeConfig({ webDir: "/w", compatibilityDate: "2026-01-01" });
-    expect(config.main).toBe("/w/.open-next/worker.js");
-    expect(config.assets).toEqual({ directory: "/w/.open-next/assets", binding: "ASSETS" });
+    expect(config.main).toBe(path.join("/w", ".open-next", "worker.js"));
+    expect(config.assets).toEqual({
+      directory: path.join("/w", ".open-next", "assets"),
+      binding: "ASSETS",
+    });
     expect(config.compatibility_date).toBe("2026-01-01");
   });
 

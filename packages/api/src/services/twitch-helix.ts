@@ -5,6 +5,8 @@
 
 import { z } from "zod";
 
+import { eq } from "drizzle-orm";
+import { badgeCatalog } from "@dirework/db/schema";
 import type { DbClient } from "@dirework/db";
 
 import { FOLLOWER_CHECK_SCOPE } from "../bot-permissions";
@@ -107,4 +109,75 @@ export async function lookupFollow(
   );
   if (!body) return "unavailable";
   return body.data.some((row) => row.user_id === ids.userId) ? "following" : "not-following";
+}
+
+// Store only public image identifiers. A missing catalog is cosmetic and
+// must never prevent a task command or grant any chat privileges.
+const badgeResponse = z.object({
+  data: z.array(
+    z.object({
+      set_id: z.string(),
+      versions: z.array(
+        z.object({
+          id: z.string(),
+          image_url_2x: z.string(),
+        }),
+      ),
+    }),
+  ),
+});
+
+export async function lookupBadges(
+  db: DbClient,
+  creds: TwitchCredentials,
+  channel: string,
+  tags: string[],
+) {
+  if (!tags.length) return [];
+  const now = Date.now();
+  const cached = await db.query.badgeCatalog.findFirst({
+    where: eq(badgeCatalog.channel, channel),
+  });
+  const images = new Map<string, string>(cached ? JSON.parse(cached.images) : []);
+  if (!cached || cached.refreshed < now - 6 * 3600000) {
+    const access = await botHelixAccess(db, creds, () => true);
+    if (access && access !== "unusable") {
+      const base = "https://api.twitch.tv/helix/chat/badges";
+      const catalogs = await Promise.all([
+        helixGet(base + "/global", access, creds.clientId, badgeResponse),
+        helixGet(
+          base + "?broadcaster_id=" + encodeURIComponent(channel),
+          access,
+          creds.clientId,
+          badgeResponse,
+        ),
+      ]);
+      if (catalogs.every(Boolean)) images.clear();
+      for (const catalog of catalogs) {
+        for (const set of catalog?.data ?? []) {
+          for (const version of set.versions) {
+            const id = /^https:\/\/static-cdn\.jtvnw\.net\/badges\/v1\/([a-zA-Z0-9-]+)\/2$/.exec(
+              version.image_url_2x,
+            )?.[1];
+            if (id) images.set(set.set_id + "/" + version.id, id);
+          }
+        }
+      }
+      const data = {
+        images: JSON.stringify([...images]),
+        refreshed: catalogs.every(Boolean) ? now : now - 6 * 3600000 + 60000,
+      };
+      await db
+        .insert(badgeCatalog)
+        .values({ channel, ...data })
+        .onConflictDoUpdate({ target: badgeCatalog.channel, set: data });
+    }
+  }
+  return tags.map((tag) => {
+    const id = images.get(tag);
+    return {
+      label: tag.split("/")[0]!.slice(0, 48),
+      ...(id && { image: "https://static-cdn.jtvnw.net/badges/v1/" + id + "/2" }),
+    };
+  });
 }
