@@ -88,7 +88,11 @@ export function previewSceneLayout(
     x: Math.max(0, Math.min(x, STREAM_CANVAS.width - size.width)),
     y: Math.max(0, Math.min(SCENE_INSET, STREAM_CANVAS.height - size.height)),
   });
-  const fit = Math.min(1, (STREAM_CANVAS.height - SCENE_INSET * 2) / tasks.height);
+  const fit = Math.min(
+    1,
+    (STREAM_CANVAS.height - SCENE_INSET * 2) / tasks.height,
+    (STREAM_CANVAS.width - SCENE_INSET * 2) / tasks.width,
+  );
   return {
     tasks: place({ width: tasks.width * fit, height: tasks.height * fit }, SCENE_INSET),
     timer: place(timer, STREAM_CANVAS.width - SCENE_INSET - timer.width),

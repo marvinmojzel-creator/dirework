@@ -19,6 +19,7 @@ export interface CheckinCard {
   key: string;
   kind?: "welcome" | "choose" | "view" | "complete" | "single";
   name: string;
+  avatar?: string;
   badges: { label: string; image?: string }[];
   lastWeek?: number;
   previous?: string | null;

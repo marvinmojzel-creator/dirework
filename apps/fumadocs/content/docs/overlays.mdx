@@ -150,13 +150,16 @@ Choose **Panel placement** in **Task style → Check-in & focus**. Click **Check
 in the preview to see both panels. Adjust the gap, panel size and position along the edge.
 At 0% the panel starts at the top or left, at 50% it is centered, and at 100% it ends at the bottom or right.
 
-| Open check-in | OBS browser source |
+| Open check-in | Default OBS browser source |
 | --- | --- |
 | Right of list (default) or Left of list | 1400 × 800 |
 | Above list or Below list | 700 × 1500 |
 | Replace list or check-in mode off | 700 × 800 |
 
-Keep the same OBS URL. Update the width and height in the source properties.
+Use **List sizes** to set **Task list width**, **Task list height** and **Check-in size**.
+**Enlarge preview** opens the current scene in a larger window. Press Escape to return.
+Custom dimensions can change the recommended source size. Keep the same URL
+and use the dimensions shown in **OBS sources** after saving.
 The board stays fixed while the panel opens and closes. Unused space stays transparent.
 Smaller sources scale both views together.
 
@@ -174,7 +177,20 @@ the first open task starts at zero. Viewers can choose earlier with `!focus #2`.
 After `!done`, advance automatically or prompt again. The last completion can
 show an eight-second celebration before returning to the board. With checkout
 enabled, `!checkout` saves open tasks outside board capacity. A new check-in
-restores them in order. **Show help above the list** adds a command guide.
+restores them in order.
+
+Classic and centered check-ins load Twitch profile pictures automatically.
+Initials appear while loading and when a picture is missing or fails to load.
+The countdown remains a horizontal bar.
+
+### Help bar
+
+Under **Check-in & focus → Help bar**, enable **Show help bar**. Choose plain text
+or command chips, where to put the bar, how to align it, text size and padding.
+Separate hints with a middle dot, for example `!focus #2 · !done Finish`.
+Disable **Include automatic commands** for full control of the text.
+Enable **Custom help colors** to set the opacity here and choose the background,
+text and command colors under **Colors → Help bar**.
 
 ### Color palettes
 

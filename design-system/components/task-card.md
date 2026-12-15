@@ -126,6 +126,19 @@ changed or added default fails until this spec moves with it.
 | `design.checkin.allowCheckout` | `DEFAULT_TASK_STYLES` | `true` |
 | `design.checkin.autoShow` | `DEFAULT_TASK_STYLES` | `true` |
 | `design.checkin.seconds` | `DEFAULT_TASK_STYLES` | `30` |
+| `design.checkin.boardWidth` | `DEFAULT_TASK_STYLES` | `668` |
+| `design.checkin.boardHeight` | `DEFAULT_TASK_STYLES` | `768` |
+| `design.checkin.helpAuto` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.helpStyle` | `DEFAULT_TASK_STYLES` | `plain` |
+| `design.checkin.helpPosition` | `DEFAULT_TASK_STYLES` | `top` |
+| `design.checkin.helpAlign` | `DEFAULT_TASK_STYLES` | `center` |
+| `design.checkin.helpSize` | `DEFAULT_TASK_STYLES` | `100` |
+| `design.checkin.helpPadding` | `DEFAULT_TASK_STYLES` | `11` |
+| `design.checkin.helpTint` | `DEFAULT_TASK_STYLES` | `false` |
+| `design.checkin.helpColor` | `DEFAULT_TASK_STYLES` | `#f8f4ff` |
+| `design.checkin.helpCommand` | `DEFAULT_TASK_STYLES` | `#e2c9ff` |
+| `design.checkin.helpBackground` | `DEFAULT_TASK_STYLES` | `#262430` |
+| `design.checkin.helpOpacity` | `DEFAULT_TASK_STYLES` | `82` |
 | `design.checkin.showHelp` | `DEFAULT_TASK_STYLES` | `false` |
 | `design.checkin.help` | `DEFAULT_TASK_STYLES` | `!task Add · !done Finish` |
 | `design.checkin.welcome` | `DEFAULT_TASK_STYLES` | `Your check-in` |

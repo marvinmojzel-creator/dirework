@@ -126,16 +126,19 @@ describe("check-in placement", () => {
   for (const position of ["left", "right", "above", "below"] as const) {
     it(`keeps both panels in bounds and the board fixed when opening ${position}`, () => {
       const c = { ...base, position };
-      const { board, frame } = checkinPlacement(c)!;
+      const { frame } = checkinPlacement(c)!;
       const source = taskSourceSize(c);
       expect(source).toEqual({ width: frame.width + 32, height: frame.height + 32 });
       const { tasks } = previewSceneLayout(TIMER_SOURCE_FALLBACK, source);
       expect(tasks.y + tasks.height).toBeLessThanOrEqual(STREAM_CANVAS.height);
       for (const panelGap of [0, 32, 160])
-        for (const panelSize of [40, 90, 100]) {
+        for (const panelSize of [40, 90, 100, 150]) {
           const next = checkinPlacement({ ...c, panelGap, panelSize, panelAlign: 75 })!;
-          const p = next.panel;
-          expect(next.board).toEqual(board);
+          const { board, frame, panel: p } = next;
+          expect(board.width).toBe(668);
+          expect(board.height).toBe(768);
+          expect(board.left + board.width).toBeLessThanOrEqual(frame.width);
+          expect(board.top + board.height).toBeLessThanOrEqual(frame.height);
           expect(Math.min(p.left, p.top)).toBeGreaterThanOrEqual(0);
           expect(p.left + p.width).toBeLessThanOrEqual(frame.width);
           expect(p.top + p.height).toBeLessThanOrEqual(frame.height);
@@ -148,4 +151,21 @@ describe("check-in placement", () => {
         }
     });
   }
+});
+
+it("allows independent board and personal dimensions without clipping the preview", () => {
+  const c = {
+    ...DEFAULT_CHECKIN,
+    enabled: true,
+    boardWidth: 1050,
+    boardHeight: 930,
+    panelSize: 150,
+    panelGap: 100,
+  };
+  const layout = checkinPlacement(c)!;
+  expect(layout.board).toMatchObject({ width: 1050, height: 930 });
+  expect(layout.panel.width).toBe(1002);
+  expect(layout.panel.left).toBe(1150);
+  const { tasks } = previewSceneLayout(TIMER_SOURCE_FALLBACK, taskSourceSize(c));
+  expect(tasks.x + tasks.width).toBeLessThanOrEqual(STREAM_CANVAS.width);
 });

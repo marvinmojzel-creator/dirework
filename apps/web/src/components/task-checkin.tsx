@@ -6,7 +6,27 @@ import type { CheckinCard } from "@dirework/api/task-design";
 import type { TaskStylesConfig } from "@/lib/config-types";
 import { taskGlassProps, checkinStyle } from "@/lib/task-glass";
 import { colorWithOpacity, quoteFontFamily } from "@/lib/timer-utils";
+import { viewerInitials } from "@/lib/task-utils";
 import { AutoScale } from "@/components/auto-scale";
+
+function ViewerAvatar({ name, src }: { name: string; src?: string }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <span aria-hidden className="ci-avatar" data-loaded={loaded}>
+      <span>{viewerInitials(name)}</span>
+      {src && (
+        // biome-ignore lint/performance/noImgElement: public Twitch CDN URL validated by the bot.
+        <img
+          src={src}
+          alt=""
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(false)}
+        />
+      )}
+    </span>
+  );
+}
 
 export default function CheckinPage({
   card,
@@ -98,9 +118,7 @@ export default function CheckinPage({
         }
       >
         <div className="ci-identity">
-          <span aria-hidden className="ci-avatar">
-            {Array.from(name)[0]?.toUpperCase()}
-          </span>
+          <ViewerAvatar key={card.avatar ?? name} name={name} src={card.avatar} />
           <div className="ci-profile">
             <div className="ci-caption">{sanitizeDisplayText(c.welcome)}</div>
             <div className="ci-name" style={{ fontFamily: quoteFontFamily(config.fonts.header) }}>
@@ -214,5 +232,58 @@ export default function CheckinPage({
         )}
       </section>
     </AutoScale>
+  );
+}
+
+export function CommandBox({ config }: { config: TaskStylesConfig }) {
+  const c = config.design.checkin;
+  const hints = [
+    ...(c.enabled && c.helpAuto
+      ? [
+          "!checkin Join",
+          "!mypage List",
+          "!focus #1",
+          ...(c.allowCheckout ? ["!checkout Leave"] : []),
+        ]
+      : []),
+    ...sanitizeDisplayText(c.help)
+      .split("·")
+      .map((t) => t.trim())
+      .filter(Boolean),
+  ];
+  if (!hints.length) return null;
+  const base = config.body.background;
+  return (
+    <div
+      className="ci-help"
+      data-hints={c.helpStyle}
+      style={{
+        justifyContent: c.helpAlign,
+        paddingBlock: c.helpPadding,
+        fontSize: `calc(clamp(14px, ${config.task.fontSize} * .78, 22px) * ${c.helpSize / 100})`,
+        color: c.helpTint ? c.helpColor : config.task.fontColor,
+        backgroundColor: c.helpTint
+          ? colorWithOpacity(c.helpBackground, c.helpOpacity / 100)
+          : colorWithOpacity(base.color, base.opacity),
+      }}
+    >
+      {[...new Set(hints)].map((hint) => {
+        const [cmd, ...words] = hint.split(/\s+/);
+        return (
+          <span key={hint}>
+            {cmd?.startsWith("!") ? (
+              <>
+                <b style={{ color: c.helpTint ? c.helpCommand : config.task.usernameColor }}>
+                  {cmd}
+                </b>{" "}
+                {words.join(" ")}
+              </>
+            ) : (
+              hint
+            )}
+          </span>
+        );
+      })}
+    </div>
   );
 }

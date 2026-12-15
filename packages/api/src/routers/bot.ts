@@ -37,7 +37,7 @@ import {
   resolveChannelLogin,
   revokePreviousChatToken,
 } from "../services/twitch-auth";
-import { lookupBadges, lookupFollow } from "../services/twitch-helix";
+import { lookupAvatar, lookupBadges, lookupFollow } from "../services/twitch-helix";
 
 // The browser bot page (/bot/<token>) holds the Twitch IRC-over-WebSocket
 // connection and relays every chat line here. These procedures are stateless —
@@ -292,6 +292,12 @@ export const botRouter = router({
           // Another open bot page may already have relayed this exact message —
           // running it again would double-apply the command and its replies.
           claim: messageId ? () => claimChatMessage(ctx.db, messageId) : undefined,
+          lookupAvatar: () =>
+            lookupAvatar(
+              ctx.db,
+              { clientId: env.TWITCH_CLIENT_ID, clientSecret: env.TWITCH_CLIENT_SECRET },
+              chatterId,
+            ),
           // Only participants with badge display enabled need the cached catalogs.
           lookupBadges: async () => {
             if (!owner?.twitchId || !input.badges?.length) return [];

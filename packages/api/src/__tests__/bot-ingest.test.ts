@@ -1843,24 +1843,28 @@ it("uses Twitch channel badges in preference to global ones and caches only publ
     refreshToken: "unused",
     expiresAt: new Date(Date.now() + 3600000),
   });
+  const portrait =
+    "https://static-cdn.jtvnw.net/jtv_user_pictures/example-profile_image-300x300.png";
   const fetchMock = vi.fn(async (url: string) =>
-    Response.json({
-      data: [
-        {
-          set_id: "subscriber",
-          versions: [
+    url === "https://api.twitch.tv/helix/users?id=2000"
+      ? Response.json({ data: [{ id: "2000", profile_image_url: portrait }] })
+      : Response.json({
+          data: [
             {
-              id: "12",
-              image_url_2x:
-                "https://static-cdn.jtvnw.net/badges/v1/" +
-                (url.includes("broadcaster_id") ? "channel-id" : "global-id") +
-                "/2",
+              set_id: "subscriber",
+              versions: [
+                {
+                  id: "12",
+                  image_url_2x:
+                    "https://static-cdn.jtvnw.net/badges/v1/" +
+                    (url.includes("broadcaster_id") ? "channel-id" : "global-id") +
+                    "/2",
+                },
+                { id: "3", image_url_2x: "https://invalid.test/image" },
+              ],
             },
-            { id: "3", image_url_2x: "https://invalid.test/image" },
           ],
-        },
-      ],
-    }),
+        }),
   );
   vi.stubGlobal("fetch", fetchMock);
   try {
@@ -1875,8 +1879,9 @@ it("uses Twitch channel badges in preference to global ones and caches only publ
       });
     await send("!task A; B");
     await send("!mypage");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     const card = await currentCheckin(db, DEFAULT_TASK_DESIGN.checkin);
+    expect(card?.avatar).toBe(portrait);
     expect(card?.badges).toEqual([
       { label: "subscriber", image: "https://static-cdn.jtvnw.net/badges/v1/channel-id/2" },
       { label: "vip" },
@@ -1888,6 +1893,44 @@ it("uses Twitch channel badges in preference to global ones and caches only publ
     const cache = await db.query.badgeCatalog.findFirst();
     expect(cache?.images).not.toContain("example-chat-token");
     expect(cache?.images).not.toContain("invalid.test");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  ["Twitch unavailable", null],
+  ["untrusted host", "https://example.net/avatar.png"],
+  [
+    "Twitch placeholder",
+    "https://static-cdn.jtvnw.net/jtv_user_pictures/user-default-profile_image-300x300.png",
+  ],
+])("opens a check-in without a picture and backs off on %s", async (_, url) => {
+  const mode = { ...DEFAULT_TASK_DESIGN.checkin, enabled: true, badges: false };
+  await db
+    .update(schema.taskStyle)
+    .set({ designJson: JSON.stringify({ ...DEFAULT_TASK_DESIGN, checkin: mode }) });
+  await db.insert(schema.botAccount).values({
+    twitchId: "4000",
+    username: "direbot",
+    displayName: "DireBot",
+    accessToken: "example-chat-token",
+    refreshToken: "unused",
+    expiresAt: new Date(Date.now() + 3600000),
+  });
+  const fetchMock = vi.fn(async () =>
+    url
+      ? Response.json({ data: [{ id: "2000", profile_image_url: url }] })
+      : new Response(null, { status: 503 }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  try {
+    await say("!task A; B");
+    await say("!mypage");
+    const page = await currentCheckin(db, mode);
+    expect(page?.tasks).toHaveLength(2);
+    expect(page?.avatar).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   } finally {
     vi.unstubAllGlobals();
   }

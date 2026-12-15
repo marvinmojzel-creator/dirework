@@ -27,6 +27,7 @@ import {
 import { taskSourceSize } from "@/lib/checkin-layout";
 import type { TimerState } from "@/lib/timer-utils";
 import { cn } from "@/lib/utils";
+import { PreviewFrame } from "@/components/preview-frame";
 import { AutoScale } from "@/components/auto-scale";
 import { Button } from "@/components/ui/button";
 import { ConsoleRule } from "@/components/console-rule";
@@ -352,32 +353,39 @@ export function StylePreviewPanel({
           {/* The canvas holds the overlays only; every control sits in the rows around it.
               A close-up is capped below lg so the expanded sticky bar leaves the editors
               room (the 16:9 scene is short enough at full width). */}
-          <figure className={cn("m-0 w-full", closeUp && "mx-auto max-w-64 lg:max-w-none")}>
-            <div
-              className={cn(CANVAS, closeUp && "p-4", canvasClass)}
-              style={{
-                aspectRatio: `${frame.width} / ${frame.height}`,
-                ...(frame.height > 1200 && { maxHeight: "60vh", marginInline: "auto" }),
-              }}
-            >
-              <AutoScale margin={1}>
-                {closeUp ? (
-                  <Source size={selectedSize}>{target === "timer" ? timer : tasks}</Source>
-                ) : (
-                  <div
-                    className="relative"
-                    style={{ width: STREAM_CANVAS.width, height: STREAM_CANVAS.height }}
-                  >
-                    <Source size={tasksSize} at={layout.tasks} selected={target === "tasks"}>
-                      {tasks}
-                    </Source>
-                    <Source size={timerSize} at={layout.timer} selected={target === "timer"}>
-                      {timer}
-                    </Source>
-                  </div>
-                )}
-              </AutoScale>
-            </div>
+          <figure
+            className="m-0 w-full"
+            style={{
+              maxWidth: `calc(64dvh * ${frame.width / frame.height})`,
+              marginInline: "auto",
+            }}
+          >
+            <PreviewFrame size={frame}>
+              <div
+                className={cn(CANVAS, closeUp && "p-4", canvasClass)}
+                style={{
+                  aspectRatio: `${frame.width} / ${frame.height}`,
+                }}
+              >
+                <AutoScale margin={1}>
+                  {closeUp ? (
+                    <Source size={selectedSize}>{target === "timer" ? timer : tasks}</Source>
+                  ) : (
+                    <div
+                      className="relative"
+                      style={{ width: STREAM_CANVAS.width, height: STREAM_CANVAS.height }}
+                    >
+                      <Source size={tasksSize} at={layout.tasks} selected={target === "tasks"}>
+                        {tasks}
+                      </Source>
+                      <Source size={timerSize} at={layout.timer} selected={target === "timer"}>
+                        {timer}
+                      </Source>
+                    </div>
+                  )}
+                </AutoScale>
+              </div>
+            </PreviewFrame>
             <figcaption className="sr-only">
               {closeUp
                 ? `Close-up of the ${target === "timer" ? "timer" : "task list"} overlay.`

@@ -5,34 +5,80 @@ type Options = TaskStylesConfig["design"]["checkin"];
 export const TASKS_SOURCE = { width: 700, height: 800 };
 const PAD = 16;
 const EXTRA = 700;
-const width = TASKS_SOURCE.width - 2 * PAD;
-const height = TASKS_SOURCE.height - 2 * PAD;
+const base = TASKS_SOURCE.width - PAD * 2;
+const tall = TASKS_SOURCE.height - PAD * 2;
 
-// The source size never changes on arrival or expiry. The unused part stays transparent.
-export function taskSourceSize(c?: Pick<Options, "enabled" | "position">) {
-  if (!c?.enabled || c.position === "replace") return TASKS_SOURCE;
-  return c.position === "above" || c.position === "below"
-    ? { width: TASKS_SOURCE.width, height: TASKS_SOURCE.height + EXTRA }
-    : { width: TASKS_SOURCE.width + EXTRA, height: TASKS_SOURCE.height };
+function dimensions(c: Options) {
+  const horizontal = c.position === "left" || c.position === "right";
+  const docked = c.enabled && c.position !== "replace";
+  const span = Math.round((base * c.panelSize) / 100);
+  const height = Math.round((tall * c.panelSize) / 100);
+  const extra = docked ? Math.max(EXTRA, span + c.panelGap) : 0;
+  // Keep the original source for smaller designs. Grow it only when more room is needed.
+  const w = Math.max(base, c.boardWidth);
+  const h = Math.max(tall, c.boardHeight);
+  const frame = {
+    width: horizontal && docked ? w + extra : Math.max(w, c.enabled ? span : 0),
+    height: !horizontal && docked ? h + extra : Math.max(h, c.enabled ? height : 0),
+  };
+  return { frame, span, extra, horizontal };
+}
+
+export function taskSourceSize(c?: Options) {
+  if (!c) return TASKS_SOURCE;
+  const { frame } = dimensions(c);
+  if (frame.width === base && frame.height === tall) return TASKS_SOURCE;
+  return { width: frame.width + PAD * 2, height: frame.height + PAD * 2 };
 }
 
 export function checkinPlacement(c: Options) {
   if (!c.enabled || c.position === "replace") return null;
-  const source = taskSourceSize(c);
-  const left = c.position === "left";
-  const above = c.position === "above";
-  const horizontal = left || c.position === "right";
+  const { frame, span, extra, horizontal } = dimensions(c);
+  const left = c.position === "left",
+    above = c.position === "above";
+  const board = {
+    width: c.boardWidth,
+    height: c.boardHeight,
+    left: left ? extra : 0,
+    top: above ? extra : 0,
+  };
   const gap = c.panelGap;
-  const span = Math.min(EXTRA - gap, Math.round((width * c.panelSize) / 100));
   return {
-    frame: { width: source.width - PAD * 2, height: source.height - PAD * 2 },
-    board: { left: left ? EXTRA : 0, top: above ? EXTRA : 0, width, height },
+    frame,
+    board,
     panel: horizontal
-      ? { width: span, height, left: left ? EXTRA - gap - span : width + gap, top: 0 }
-      : { width, height: span, top: above ? EXTRA - gap - span : height + gap, left: 0 },
-    // Anchor the scaled content to the edge facing the list, even for long plans.
+      ? {
+          width: span,
+          height: frame.height,
+          left: left ? extra - gap - span : board.width + gap,
+          top: 0,
+        }
+      : {
+          width: frame.width,
+          height: span,
+          top: above ? extra - gap - span : board.height + gap,
+          left: 0,
+        },
     anchor: horizontal
       ? { x: left ? 100 : 0, y: c.panelAlign }
       : { x: c.panelAlign, y: above ? 100 : 0 },
+  };
+}
+
+// A single panel keeps its existing responsive behavior until its size is customized.
+export function singlePanel(c: Options, personal: boolean) {
+  if (
+    !personal &&
+    c.boardWidth === base &&
+    c.boardHeight === tall &&
+    (!c.enabled || c.panelSize <= 100)
+  )
+    return null;
+  const { frame, span } = dimensions(c);
+  return {
+    frame,
+    box: personal
+      ? { width: span, height: frame.height }
+      : { width: c.boardWidth, height: c.boardHeight },
   };
 }

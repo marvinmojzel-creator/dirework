@@ -36,7 +36,7 @@ import type { Task, TaskGroup } from "@/lib/task-utils";
 import type { TaskStylesConfig } from "@/lib/config-types";
 import type { CheckinCard } from "@dirework/api/task-design";
 
-import { checkinPlacement } from "@/lib/checkin-layout";
+import { checkinPlacement, singlePanel } from "@/lib/checkin-layout";
 import { AutoScale } from "@/components/auto-scale";
 import { OverlayIcon } from "@/components/overlay-icon";
 
@@ -469,47 +469,9 @@ function AuthorGroup({
   );
 }
 
-// The standard OBS source never requests the personal-page chunk.
+// Both optional surfaces share a lazy chunk.
 const CheckinPage = lazy(() => import("./task-checkin"));
-
-function CommandBox({ config }: { config: TaskStylesConfig }) {
-  const c = config.design.checkin;
-  const hints = [
-    ...(c.enabled
-      ? [
-          "!checkin Join",
-          "!mypage List",
-          "!focus #1",
-          ...(c.allowCheckout ? ["!checkout Leave"] : []),
-        ]
-      : []),
-    ...sanitizeDisplayText(c.help).split("·"),
-  ];
-  return (
-    <div
-      className="ci-help"
-      style={{
-        color: config.task.fontColor,
-        fontSize: `clamp(14px,calc(${config.task.fontSize} * .78),22px)`,
-        backgroundColor: colorWithOpacity(
-          config.body.background.color,
-          config.body.background.opacity,
-        ),
-      }}
-    >
-      {[...new Set(hints)].map((hint) => {
-        const [cmd, ...words] = hint.trim().split(/\s+/);
-        return (
-          cmd && (
-            <span key={hint}>
-              <b style={{ color: config.task.usernameColor }}>{cmd}</b> {words.join(" ")}
-            </span>
-          )
-        );
-      })}
-    </div>
-  );
-}
+const CommandBox = lazy(async () => ({ default: (await import("./task-checkin")).CommandBox }));
 
 /**
  * Full task list (header with done/total counter + author-grouped body). Pure presentation:
@@ -552,7 +514,11 @@ export function TaskListDisplay({
         <CheckinPage key={checkin.key} config={config} card={checkin} anchor={placement?.anchor} />
       </Suspense>
     ) : null;
-  if (!placement && personal) return personal;
+  const help = mode.showHelp && (
+    <Suspense fallback={null}>
+      <CommandBox config={config} />
+    </Suspense>
+  );
   const displayTasks = mode.enabled
     ? tasks.filter((t) => t.status === "active")
     : config.display.showDone
@@ -652,7 +618,7 @@ export function TaskListDisplay({
         </div>
       )}
 
-      {mode.showHelp && <CommandBox config={config} />}
+      {mode.helpPosition === "top" && help}
       {/* Body with task list */}
       <div
         {...bodyGlass}
@@ -691,9 +657,20 @@ export function TaskListDisplay({
           <StaticList config={config}>{cards}</StaticList>
         )}
       </div>
+      {mode.helpPosition === "bottom" && help}
     </div>
   );
-  if (!placement) return board;
+  if (!placement) {
+    const single = singlePanel(mode, Boolean(personal));
+    if (!single) return personal ?? board;
+    return (
+      <AutoScale margin={1}>
+        <div className="flex items-center justify-center" style={single.frame}>
+          <div style={single.box}>{personal ?? board}</div>
+        </div>
+      </AutoScale>
+    );
+  }
   return (
     <AutoScale margin={1}>
       <div className="relative" style={placement.frame} data-checkin-side={mode.position}>

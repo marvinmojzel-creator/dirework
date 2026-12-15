@@ -131,9 +131,7 @@ export default function Header({
                     className={cn(
                       "flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                       focusRing,
-                      isActive
-                        ? "bg-primary/10 text-link"
-                        : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
+                      isActive ? "bg-primary/10 text-link" : "text-foreground hover:bg-accent/40",
                     )}
                   >
                     <NavIcon icon={item.icon} />
@@ -192,9 +190,7 @@ export default function Header({
                   className={cn(
                     "flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                     focusRing,
-                    isActive
-                      ? "bg-primary/10 text-link"
-                      : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
+                    isActive ? "bg-primary/10 text-link" : "text-foreground hover:bg-accent/40",
                   )}
                 >
                   <NavIcon icon={item.icon} />
