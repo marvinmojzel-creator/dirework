@@ -1910,16 +1910,14 @@ it.each([
   await db
     .update(schema.taskStyle)
     .set({ designJson: JSON.stringify({ ...DEFAULT_TASK_DESIGN, checkin: mode }) });
-  await db
-    .insert(schema.botAccount)
-    .values({
-      twitchId: "4000",
-      username: "direbot",
-      displayName: "DireBot",
-      accessToken: "example-chat-token",
-      refreshToken: "unused",
-      expiresAt: new Date(Date.now() + 3600000),
-    });
+  await db.insert(schema.botAccount).values({
+    twitchId: "4000",
+    username: "direbot",
+    displayName: "DireBot",
+    accessToken: "example-chat-token",
+    refreshToken: "unused",
+    expiresAt: new Date(Date.now() + 3600000),
+  });
   const fetchMock = vi.fn(async () =>
     url
       ? Response.json({ data: [{ id: "2000", profile_image_url: url }] })
