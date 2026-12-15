@@ -356,6 +356,36 @@ const checkinFields: TaskField[] = [
     label: "Check-in mode",
     hint: "Show one active task per person. Try !task Read; Write, then !focus #2. !mypage reopens the page.",
   },
+  ...(["boardWidth", "boardHeight"] as const).map(
+    (key): TaskField => ({
+      path: `design.checkin.${key}`,
+      section: "checkin",
+      group: "List sizes",
+      kind: "slider",
+      label: key === "boardWidth" ? "Task list width" : "Task list height",
+      unit: "px",
+      min: CHECKIN_LIMITS[key][0],
+      max: CHECKIN_LIMITS[key][1],
+      hint:
+        key === "boardHeight"
+          ? (s) => {
+              const size = taskSourceSize(s.design.checkin);
+              return `Recommended OBS source · ${size.width} × ${size.height} px`;
+            }
+          : undefined,
+    }),
+  ),
+  {
+    path: "design.checkin.panelSize",
+    section: "checkin",
+    group: "List sizes",
+    kind: "slider",
+    label: "Check-in size",
+    unit: "%",
+    min: CHECKIN_LIMITS.panelSize[0],
+    max: CHECKIN_LIMITS.panelSize[1],
+    hint: "100% is 668 px wide. The text scale is independent.",
+  },
   {
     path: "design.checkin.position",
     section: "checkin",
@@ -377,7 +407,7 @@ const checkinFields: TaskField[] = [
         : "Enable check-in mode to preview placement.";
     },
   },
-  ...(["panelGap", "panelSize", "panelAlign"] as const).map(
+  ...(["panelGap", "panelAlign"] as const).map(
     (key): TaskField => ({
       path: `design.checkin.${key}`,
       section: "checkin",
@@ -385,7 +415,6 @@ const checkinFields: TaskField[] = [
       kind: "slider",
       label: {
         panelGap: "Gap from list",
-        panelSize: "Panel size",
         panelAlign: "Position along edge",
       }[key],
       unit: key === "panelGap" ? "px" : "%",
@@ -398,9 +427,7 @@ const checkinFields: TaskField[] = [
               ["right", "left"].includes(s.design.checkin.position)
                 ? "0% top · 50% center · 100% bottom"
                 : "0% left · 50% center · 100% right"
-          : key === "panelSize"
-            ? "Scales down when needed to keep every row inside the source."
-            : undefined,
+          : undefined,
     }),
   ),
   {
@@ -473,21 +500,98 @@ const checkinFields: TaskField[] = [
   {
     path: "design.checkin.showHelp",
     section: "checkin",
-    group: "Command box",
+    group: "Help bar",
     kind: "switch",
-    label: "Show help above the list",
+    label: "Show help bar",
     hint: "Available in both modes.",
   },
   {
     path: "design.checkin.help",
     section: "checkin",
-    group: "Command box",
+    group: "Help bar",
     kind: "text",
     label: "Command hints",
     maxLength: 140,
-    hint: "Separate tips with ·. Check-in mode adds !checkin, !mypage and !focus.",
+    hint: "Separate tips with ·. Turn off automatic commands to use only your own text.",
     hidden: (s) => !s.design.checkin.showHelp,
   },
+  {
+    path: "design.checkin.helpAuto",
+    section: "checkin",
+    group: "Help bar",
+    kind: "switch",
+    label: "Include automatic commands",
+    hint: "Adds check-in, page, focus and checkout commands when available.",
+    hidden: (s) => !s.design.checkin.showHelp,
+  },
+  {
+    path: "design.checkin.helpStyle",
+    section: "checkin",
+    group: "Help bar",
+    kind: "select",
+    label: "Help style",
+    options: { plain: "Plain text", chips: "Command chips" },
+    hidden: (s) => !s.design.checkin.showHelp,
+  },
+  {
+    path: "design.checkin.helpPosition",
+    section: "checkin",
+    group: "Help bar",
+    kind: "select",
+    label: "Help position",
+    options: { top: "Above tasks", bottom: "Below tasks" },
+    hidden: (s) => !s.design.checkin.showHelp,
+  },
+  {
+    path: "design.checkin.helpAlign",
+    section: "checkin",
+    group: "Help bar",
+    kind: "select",
+    label: "Help alignment",
+    options: { start: "Left", center: "Center", end: "Right" },
+    hidden: (s) => !s.design.checkin.showHelp,
+  },
+  ...(["helpSize", "helpPadding", "helpOpacity"] as const).map(
+    (key): TaskField => ({
+      path: `design.checkin.${key}`,
+      section: "checkin",
+      group: "Help bar",
+      kind: "slider",
+      label: {
+        helpSize: "Help text size",
+        helpPadding: "Vertical padding",
+        helpOpacity: "Background opacity",
+      }[key],
+      unit: key === "helpPadding" ? "px" : "%",
+      min: CHECKIN_LIMITS[key][0],
+      max: CHECKIN_LIMITS[key][1],
+      hidden: (s) =>
+        !s.design.checkin.showHelp || (key === "helpOpacity" && !s.design.checkin.helpTint),
+    }),
+  ),
+  {
+    path: "design.checkin.helpTint",
+    section: "checkin",
+    group: "Help bar",
+    kind: "switch",
+    label: "Custom help colors",
+    hint: "Set the text, command and background colors in Colors → Help bar.",
+    hidden: (s) => !s.design.checkin.showHelp,
+  },
+  ...(["helpColor", "helpCommand", "helpBackground"] as const).map(
+    (key): TaskField => ({
+      path: `design.checkin.${key}`,
+      section: "colors",
+      group: "Help bar",
+      kind: "color",
+      label: {
+        helpColor: "Help text",
+        helpCommand: "Command color",
+        helpBackground: "Bar background",
+      }[key],
+      hidden: (s) => !s.design.checkin.showHelp || !s.design.checkin.helpTint,
+    }),
+  ),
   {
     path: "design.checkin.welcome",
     section: "checkin",

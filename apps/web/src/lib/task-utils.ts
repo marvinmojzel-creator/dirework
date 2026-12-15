@@ -183,3 +183,16 @@ export function toRestoreInput<T extends { status: string }>(
   if (!(RESTORABLE_STATUSES as readonly string[]).includes(status)) return null;
   return { ...removed, status: status as RestorableStatus };
 }
+
+/** Split display names at separators and camel-case boundaries, keeping Unicode letters. */
+export function viewerInitials(name: string): string {
+  const words =
+    name.replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, "$1 $2").match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu) ??
+    [];
+  const letters = words
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0])
+    .join("")
+    .toUpperCase();
+  return Array.from(letters).slice(0, 2).join("") || "?";
+}

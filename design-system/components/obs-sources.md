@@ -8,7 +8,7 @@ tokens: [color.scheme, radius, font.family]
 ## Purpose
 
 The recommended size and preview aspect ratio follow the saved check-in placement.
-Left and right use 1400 × 800, above and below use 700 × 1500, and a single list uses 700 × 800.
+Enlarge preview opens a single large stage in a native dialog. At default dimensions left and right use 1400 × 800, above and below use 700 × 1500, and a single list uses 700 × 800.
 
 Both overlay URLs in one place on the dashboard: the last block of the timer console's right
 column (`dashboard/dashboard.tsx`, under Transport, "Now" and the session settings), so the
@@ -33,7 +33,7 @@ URL row at a time instead of two look-alike rows in two panels.
   an `aside` named "Live preview" with the selected overlay's name ("Timer overlay" /
   "Tasks overlay", `console-label` `h3`), a ghost `icon-xs` close (X) button and the same
   stage. The console's `.timer-console-grid` (index.css) goes from `1fr 40% 0` (3/5 · 2/5)
-  to `1fr 20rem 18rem` (`22rem 22rem` from `xl`), sliding the instrument and controls over
+  to `1fr 20rem 18rem` (`20rem 27rem` from `xl`), sliding the instrument and controls over
   in `--motion-base`; reduced motion makes it instant.
 
 ## Props and variants

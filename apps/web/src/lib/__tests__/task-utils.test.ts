@@ -2,6 +2,7 @@ import { MAX_STARTED_PER_AUTHOR } from "@dirework/api/config-defaults";
 import { describe, expect, it } from "vitest";
 
 import {
+  viewerInitials,
   canMarkTaskDone,
   countDoneByAuthor,
   groupTasksByAuthor,
@@ -402,4 +403,11 @@ describe("neighborRowId (focus after a removal)", () => {
     expect(neighborRowId(ids, "gone")).toBeNull();
     expect(neighborRowId([], "a")).toBeNull();
   });
+});
+
+it("uses up to two viewer initials across Twitch name styles", () => {
+  expect(viewerInitials("LunaStudies")).toBe("LS");
+  expect(viewerInitials("marvin")).toBe("M");
+  expect(viewerInitials("Åsa_Öberg")).toBe("ÅÖ");
+  expect(viewerInitials("___")).toBe("?");
 });

@@ -17,7 +17,7 @@ const COLLAPSED_SECTIONS = ["typography", "layout", "opacity"];
 /** Static, data-free skeleton of the Theme Center. */
 export function StylesSkeleton() {
   return (
-    <div className="container mx-auto max-w-content px-4 py-8" aria-busy="true">
+    <div className="mx-auto w-full max-w-screen-2xl px-4 py-8" aria-busy="true">
       <LoadingStatus label="Theme Center" />
       {/* Header band: title + options button, the subtitle on two lines below md */}
       <PageHeaderSkeleton
@@ -39,7 +39,7 @@ export function StylesSkeleton() {
 
       {/* Preview + editor, in the page's order (preview first, a right-hand rail at lg) */}
       <div className="flex flex-col gap-4 lg:flex-row-reverse lg:items-start lg:gap-6">
-        <Skeleton className="h-14 w-full rounded-2xl lg:h-116 lg:w-96 lg:shrink-0" />
+        <Skeleton className="h-14 w-full rounded-2xl lg:h-116 preview-rail lg:shrink-0" />
         <div className="w-full min-w-0 space-y-3 lg:flex-1">
           <Skeleton className="h-3 w-28" />
           <Skeleton className="h-9 w-full" />

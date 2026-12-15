@@ -21,10 +21,10 @@ viewers see them. Entirely client-side; it never polls or calls the API.
   (`segmentedTrack` / `segmentedItem` from `ui/tabs.tsx`, so the pressed source wears the same
   selected look as the editor's tabs beside it: `border-primary` edge, `primary/10` wash,
   `link` label), and the backdrop swatches (dark, light, bright, checkerboard).
-- Canvas (`figure`, sr-only `figcaption`): nothing but the overlays.
+- Canvas (`figure`, sr-only `figcaption`): the overlays and Enlarge preview below the frame.
   - **Scene** (default): a 16:9 frame holding a 1920 × 1080 logical canvas
     (`STREAM_CANVAS`), scaled down as a whole with `AutoScale`. Both overlays sit at their
-    true size and a usual spot (`previewSceneLayout`): the task list on the 700 × 800 source
+    true size and a usual spot (`previewSceneLayout`): the task list on the source sized to the task and check-in settings
     down the left edge, the timer top right on a source sized to its `dimensions`
     (`timerSourceSize`; 300 × 300 when they are `%`/`vw` lengths). Inside each source the
     markup matches its overlay page: the timer AutoScaled to fill, the list in a 16px pad.

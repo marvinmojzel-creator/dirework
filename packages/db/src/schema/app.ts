@@ -583,5 +583,7 @@ export const badgeCatalog = sqliteTable("badge_catalog", {
 export const viewerSession = sqliteTable("viewer_session", {
   twitchId: text("twitch_id").primaryKey(),
   joined: integer("joined", { mode: "boolean" }).notNull().default(false),
+  avatar: text("avatar"),
+  avatarUntil: integer("avatar_until").notNull().default(0),
   badges: text("badges").notNull().default("[]"),
 });

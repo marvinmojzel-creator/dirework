@@ -17,6 +17,8 @@ import { Eye, EyeOff, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button, focusRing } from "@/components/ui/button";
+import { PreviewFrame } from "@/components/preview-frame";
+import { AutoScale } from "@/components/auto-scale";
 import { ConsoleRule } from "@/components/console-rule";
 import { SecretUrlRow } from "@/components/secret-url-row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -130,17 +132,23 @@ function PreviewStage({
   const { tab, source: base } = SOURCES.find((s) => s.kind === kind) ?? SOURCES[0];
   const source = kind === "tasks" ? tasksSize : base;
   return (
-    <div
-      className="panel-inset bg-grain relative w-full overflow-hidden"
-      style={{ aspectRatio: `${source.width} / ${source.height}` }}
-    >
-      <iframe
-        src={overlayPreviewSrc(path)}
-        title={`${tab} overlay preview`}
-        className="pointer-events-none absolute inset-0 h-full w-full"
-        style={{ border: "none", background: "transparent" }}
-      />
-    </div>
+    <PreviewFrame size={source}>
+      <div
+        className="panel-inset bg-grain relative w-full overflow-hidden"
+        style={{ aspectRatio: `${source.width} / ${source.height}` }}
+      >
+        <AutoScale margin={1}>
+          <div style={source} className="relative">
+            <iframe
+              src={overlayPreviewSrc(path)}
+              title={`${tab} overlay preview`}
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              style={{ border: "none", background: "transparent" }}
+            />
+          </div>
+        </AutoScale>
+      </div>
+    </PreviewFrame>
   );
 }
 
@@ -209,7 +217,7 @@ export function ObsSources({ state }: { state: ObsPreviewState }) {
                   size={sourceSizeLabel(kind === "tasks" ? state.tasksSize : source)}
                   hint={
                     kind === "tasks" && state.tasksSize !== TASKS_SOURCE
-                      ? "Use this size for both panels. The empty check-in area stays transparent."
+                      ? "Use these dimensions to display the saved layout at its original size."
                       : sizeHint
                   }
                 />

@@ -71,11 +71,12 @@ async function helixGet<T>(
   access: HelixAccess,
   clientId: string,
   schema: z.ZodType<T>,
+  timeout = TWITCH_FETCH_TIMEOUT_MS,
 ): Promise<T | null> {
   try {
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${access.accessToken}`, "Client-Id": clientId },
-      signal: AbortSignal.timeout(TWITCH_FETCH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeout),
     });
     if (!res.ok) return null;
     const parsed = schema.safeParse(await res.json());
@@ -180,4 +181,34 @@ export async function lookupBadges(
       ...(id && { image: "https://static-cdn.jtvnw.net/badges/v1/" + id + "/2" }),
     };
   });
+}
+
+// A public profile image is optional. Only accept Twitch-hosted user pictures,
+// never a default user logo, a redirect URL, or another user's response.
+const usersResponse = z.object({
+  data: z.array(z.object({ id: twitchIdSchema, profile_image_url: z.string().max(512) })).max(1),
+});
+export async function lookupAvatar(
+  db: DbClient,
+  creds: TwitchCredentials,
+  userId: string,
+): Promise<string | null> {
+  if (!twitchIdSchema.safeParse(userId).success) return null;
+  const access = await botHelixAccess(db, creds, () => true);
+  if (!access || access === "unusable") return null;
+  const response = await helixGet(
+    `https://api.twitch.tv/helix/users?id=${userId}`,
+    access,
+    creds.clientId,
+    usersResponse,
+    1500,
+  );
+  const user = response?.data[0];
+  if (user?.id !== userId) return null;
+  const url = user.profile_image_url;
+  return /^https:\/\/static-cdn\.jtvnw\.net\/jtv_user_pictures\/[a-zA-Z0-9_-]+\.(?:png|jpe?g|webp|gif)$/.test(
+    url,
+  ) && !/default[_-]?(?:user|profile)|user[_-]?defaults/i.test(url)
+    ? url
+    : null;
 }

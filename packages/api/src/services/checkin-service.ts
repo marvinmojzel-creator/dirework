@@ -113,6 +113,7 @@ export async function registerCheckin(
   page?: {
     seconds: number;
     badges: Badges;
+    avatar?: string | null;
     kind?: Kind;
     waitForChoice?: boolean;
     reviewing?: boolean;
@@ -134,12 +135,16 @@ export async function registerCheckin(
       },
       setWhere: lt(profile.day, day),
     });
+  const image =
+    page?.avatar === undefined
+      ? {}
+      : { avatar: page.avatar, avatarUntil: now + (page.avatar ? 6 * 3600000 : 5 * 60000) };
   const join = db
     .insert(session)
-    .values({ twitchId, joined: true, badges: JSON.stringify(page?.badges ?? []) })
+    .values({ twitchId, joined: true, ...image, badges: JSON.stringify(page?.badges ?? []) })
     .onConflictDoUpdate({
       target: session.twitchId,
-      set: { joined: true, ...(page && { badges: JSON.stringify(page.badges) }) },
+      set: { joined: true, ...image, ...(page && { badges: JSON.stringify(page.badges) }) },
     });
   if (!page) {
     await db.batch([record, join]);
@@ -223,9 +228,10 @@ export async function currentCheckin(
   now = Date.now(),
 ): Promise<CheckinCard | null> {
   const [entry] = await db
-    .select({ page: slot, viewer: profile })
+    .select({ page: slot, viewer: profile, avatar: session.avatar })
     .from(slot)
     .innerJoin(profile, eq(profile.twitchId, slot.twitchId))
+    .leftJoin(session, eq(session.twitchId, slot.twitchId))
     .where(and(gt(slot.ends, now), lte(slot.starts, now)))
     .orderBy(asc(slot.ends))
     .limit(1);
@@ -253,6 +259,7 @@ export async function currentCheckin(
     kind,
     key: page.starts + "-" + kind + "-" + page.displayName,
     name: page.displayName,
+    ...(options.layout !== "compact" && entry.avatar && { avatar: entry.avatar }),
     badges: options.badges ? readBadges(page.badges) : [],
     ...(options.lastWeek && { lastWeek: Number(sum?.n ?? 0) }),
     ...(options.previous && { previous: viewer.previous }),

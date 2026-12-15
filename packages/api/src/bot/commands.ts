@@ -120,6 +120,7 @@ export interface MessageContext {
    * admit and with no fresh follower_check row. Absent: every such lookup is `unavailable`.
    */
   readCheckin?: () => Promise<typeof DEFAULT_CHECKIN>;
+  lookupAvatar?: () => Promise<string | null>;
   lookupBadges?: () => Promise<CheckinCard["badges"]>;
   lookupFollow?: () => Promise<FollowLookup>;
 }
@@ -678,10 +679,16 @@ async function handleCheckin(
     say(`${name}, ${tasks.length} open tasks. Type !mypage to see your plan.`);
     return;
   }
+  // No profile requests for ordinary board tasks or a layout without an avatar.
+  const avatar =
+    c.layout !== "compact" && (current?.avatarUntil ?? 0) <= Date.now()
+      ? await ctx.lookupAvatar?.().catch(() => null)
+      : undefined;
   const choose = !reviewing && tasks.length > 0 && !single;
   await registerCheckin(db, user, ctx.timeZone, {
     seconds: c.seconds,
     badges: icons,
+    avatar,
     reviewing,
     kind: !tasks.length
       ? "welcome"

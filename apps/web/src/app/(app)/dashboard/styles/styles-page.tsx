@@ -80,7 +80,7 @@ export default function StylesPage() {
   // would overwrite the streamer's real theme.
   if (!config.data) {
     return (
-      <div className="container mx-auto max-w-content px-4 py-8">
+      <div className="mx-auto w-full max-w-screen-2xl px-4 py-8">
         <QueryError
           title="Couldn't load your styles"
           onRetry={() => config.refetch()}
@@ -189,7 +189,7 @@ function StylesEditor({ config }: { config: ConfigData }) {
   const handleSave = () => save(payload, payload, blockedReason);
 
   return (
-    <div className="container mx-auto max-w-content px-4 py-8">
+    <div className="mx-auto w-full max-w-screen-2xl px-4 py-8">
       <UnsavedChangesGuard dirty={hasUnsaved} />
 
       {/* No entrance animation: the page arrives finished (the route holds the shell for its
@@ -229,10 +229,10 @@ function StylesEditor({ config }: { config: ConfigData }) {
         {/* Preview + editor. The preview comes first in the DOM: below lg it is a sticky bar
             over the editors (StylePreviewPanel's Show/Hide), at lg a rail on the right. */}
         <div className="flex flex-col gap-4 lg:flex-row-reverse lg:items-start lg:gap-6">
-          {/* Preview Column — a fixed-width sticky rail, so live feedback stays in view
+          {/* Preview Column — a wide sticky rail, so live feedback stays in view
               while the editor scrolls; capped to the viewport so a short laptop can
               still scroll the canvas into view. Below lg it sticks under the header. */}
-          <div className="sticky top-[calc(var(--spacing-header)+env(safe-area-inset-top,0px))] z-10 w-full min-w-0 lg:top-20 lg:z-auto lg:max-h-[calc(100vh-6rem-var(--save-bar-clearance,0px))] lg:w-96 lg:shrink-0 lg:self-start lg:overflow-y-auto">
+          <div className="sticky top-[calc(var(--spacing-header)+env(safe-area-inset-top,0px))] z-10 w-full min-w-0 lg:top-20 lg:z-auto lg:max-h-[calc(100vh-6rem-var(--save-bar-clearance,0px))] preview-rail lg:shrink-0 lg:self-start lg:overflow-y-auto">
             <StylePreviewPanel
               timerStyles={timerStyles}
               taskStyles={taskStyles}

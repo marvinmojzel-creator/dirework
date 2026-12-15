@@ -121,6 +121,17 @@
      tokens.generated.css (renderConsoleClasses in design-system/scripts/render.ts), one body
      shared with the docs. */
 
+  .large-preview::backdrop {background: rgb(5 4 12 / 80%);backdrop-filter:blur(6px);}
+  .large-preview:not([open]) {display:none;}
+  @media (width >= 64rem) {
+    .preview-rail {width:clamp(25rem,46%,44rem);}
+  }
+  @media (width < 64rem) {
+    .preview-rail figure {max-height:calc(36dvh + 3rem);}
+    .preview-rail .preview-frame > div {max-height:36dvh;}
+    .preview-rail .preview-frame > div > div {height:100%;max-height:36dvh;}
+  }
+
   /* Dashboard timer console (dashboard.tsx, and its placeholder). Below lg one column; from
      lg instrument | controls at 3/5 · 2/5 (the controls as 40% of the panel), and while the
      OBS live preview is on (data-preview) a third column on the right that the other two
@@ -139,7 +150,7 @@
   }
   @media (width >= 80rem) {
     .timer-console-grid[data-preview] {
-      grid-template-columns: minmax(0, 1fr) 22rem 22rem;
+      grid-template-columns: minmax(0, 1fr) 20rem 27rem;
     }
   }
 

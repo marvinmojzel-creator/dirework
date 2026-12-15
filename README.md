@@ -142,7 +142,7 @@ link can use it until you regenerate the corresponding token.
 
 Enable **Check-in mode** under **Theme Center → Task style → Check-in & focus**.
 The shared board shows one active task per viewer. Under **Panel placement**,
-choose where the personal panel opens. Use a 1400 × 800 OBS source for left or
+choose where the personal panel opens. The defaults use a 1400 × 800 OBS source for left or
 right, 700 × 1500 for above or below, or 700 × 800 for **Replace list**.
 The URL stays the same and unused panel space stays transparent. By default, the first `!task`
 also checks you in and opens your page. A single task starts immediately. For
@@ -166,9 +166,15 @@ completing or removing a task if you are unsure of its new number.
 
 The dashboard lets you adjust the countdown from 15 to 90 seconds, turn off
 automatic focus, choose whether to prompt again after `!done`, and show a
-completion animation. **Show help above the list** adds a command guide.
+completion animation. **Show help bar** adds a command guide. Turn off **Include automatic commands**
+to write the entire guide yourself. Use **List sizes** for the board width,
+board height and check-in scale. **OBS sources** reports the recommended dimensions
+for the saved layout. Both the Theme Center and the dashboard offer **Enlarge preview**.
 
-Apply D1 migrations through `0029_focus_sessions.sql` before updating the app.
+Check-ins show the viewer’s Twitch profile image when available. Initials stay
+visible until the picture loads and remain visible if the image is unavailable.
+
+Apply D1 migrations through `0030_viewer_avatar.sql` before updating the app.
 Refresh the OBS bot source so it sends each viewer's Twitch badge IDs and versions.
 
 ### Schedule Planner Glass
