@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { fileURLToPath, URL } from "node:url";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import { migrate } from "drizzle-orm/sql-js/migrator";
@@ -13,8 +14,7 @@ import { SINGLETON_ID } from "../schema/app";
 
 const require = createRequire(import.meta.url);
 const wasmPath = require.resolve("sql.js/dist/sql-wasm.wasm");
-// decodeURIComponent because a file: URL percent-encodes spaces in the path.
-const migrationsFolder = decodeURIComponent(new URL("../migrations", import.meta.url).pathname);
+const migrationsFolder = fileURLToPath(new URL("../migrations", import.meta.url));
 
 /** Every table `provisionSingletonRows` seeds, by SQL name. */
 const SINGLETON_TABLES = [
@@ -74,6 +74,10 @@ describe("provisionSingletonRows", () => {
     const [timer] = await db.select().from(schema.timerConfig);
     expect(timer?.workDuration).toBe(TIMER_CONFIG_DEFAULTS.workDuration);
     expect(timer?.longBreakInterval).toBe(TIMER_CONFIG_DEFAULTS.longBreakInterval);
+    const [timerStyle] = await db.select().from(schema.timerStyle);
+    const [taskStyle] = await db.select().from(schema.taskStyle);
+    expect(timerStyle?.bgGlass).toBe(false);
+    expect(taskStyle?.bodyBgGlass).toBe(false);
     const [instance] = await db.select().from(schema.instanceConfig);
     const tokens = [instance?.overlayTimerToken, instance?.overlayTasksToken, instance?.botToken];
     for (const token of tokens) expect(token).toMatch(/\S/);

@@ -25,7 +25,7 @@ or a managed hosting service.
   and timer command groups can be turned off. The bot runs in a token-gated browser page (an
   invisible widget in OBS or Moblin, or a dock in OBS or a pinned tab), so no always-on
   server is needed.
-- **Theme Center** - 6 built-in themes, including Liquid
+- **Theme Center** - 7 built-in themes, including Schedule Planner Glass, Liquid
   Glass Dark, Ocean Depths, Cozy Cottage, and Twitch Purple,
   plus editable colors, fonts, layout, and phase labels.
 - **Live Preview** - See overlay changes on the dashboard
@@ -137,6 +137,19 @@ link can use it until you regenerate the corresponding token.
 | Monorepo  | Turborepo + Bun workspaces                          |
 
 ## Development
+
+### Schedule Planner Glass
+
+Öffne im Dashboard das **Theme Center** (`/dashboard/styles`). Wähle **Schedule Planner Glass**
+und speichere. Die Live-Vorschau und beide OBS-Overlays verwenden das violette Glas mit
+Lichtband, Glaskante und satinierten Aufgabenkarten. Unter **Opacity** lässt sich der Effekt
+für Timer und Aufgabenliste einzeln umschalten. Farben, Transparenz und Abmessungen lassen
+sich weiterhin im Theme Center einstellen.
+
+Der Glasstil liegt in `apps/web/src/overlay-glass.css`, die Voreinstellung in
+`apps/web/src/lib/theme-presets.ts`. Diese Kopie basiert auf DireWork von MrDemonWolf, Inc.
+([Upstream-Stand](https://github.com/MrDemonWolf/dirework/commit/263a9a83f09426807042ba2dbd5e0942223293d7),
+[MIT-Lizenz](LICENSE)).
 
 ### Prerequisites
 

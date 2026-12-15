@@ -239,6 +239,9 @@ export function TimerDisplay({
   return (
     <div
       ref={frameRef}
+      data-overlay-glass={
+        config.background.glass && config.background.opacity > 0 ? "panel" : undefined
+      }
       className="relative flex flex-col items-center justify-center"
       style={{
         gap: TIMER_LINE_GAP_PX,

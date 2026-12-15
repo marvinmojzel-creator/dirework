@@ -1020,10 +1020,11 @@ the selected tab and is 1.03:1 on light `--primary`. A pending edit is always `U
 (same file; `TabsTrigger`'s `dirty` renders it). `menu-consistency.test.ts` pins both, and
 e2e `40-theme-center` / `27-bot-page-handoff` compare the computed looks.
 Palette lives in `design-system/tokens.json`; OBS overlay presets are
-separate and keep their own colors. All animation respects `prefers-reduced-motion`;
+separate and keep their own colors. Schedule Planner Glass uses `overlay-glass.css` in the
+shared timer and task displays. All animation respects `prefers-reduced-motion`;
 inputs ≥16px on touch (iOS zoom). Destructive actions (token regenerate, disconnect,
 clear, stop) always confirm via the AlertDialog primitive. Editors with dirty state use
-the unsaved-changes guard hook. 6 theme presets in `lib/theme-presets.ts`.
+the unsaved-changes guard hook. 7 theme presets in `lib/theme-presets.ts`.
 **Dashboard** (`/dashboard`, `dashboard.tsx`): both panels open with a one-line header
 (`PANEL_HEADER_CLASS` in `lib/panel-header.ts`: the `h2` and its live state, no eyebrow or
 subtitle) — "Timer" with `TimerPhaseChip`, "Tasks" with "N open / N done" and the options

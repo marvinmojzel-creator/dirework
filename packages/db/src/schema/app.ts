@@ -229,6 +229,9 @@ export const timerStyle = sqliteTable("timer_style", {
   bgBorderRadius: text("bg_border_radius")
     .notNull()
     .default(TIMER_STYLE_COLUMN_DEFAULTS.bgBorderRadius),
+  bgGlass: integer("bg_glass", { mode: "boolean" })
+    .notNull()
+    .default(TIMER_STYLE_COLUMN_DEFAULTS.bgGlass),
   ringEnabled: integer("ring_enabled", { mode: "boolean" })
     .notNull()
     .default(TIMER_STYLE_COLUMN_DEFAULTS.ringEnabled),
@@ -320,6 +323,9 @@ export const taskStyle = sqliteTable("task_style", {
   bodyBgOpacity: real("body_bg_opacity")
     .notNull()
     .default(TASK_STYLE_COLUMN_DEFAULTS.bodyBgOpacity),
+  bodyBgGlass: integer("body_bg_glass", { mode: "boolean" })
+    .notNull()
+    .default(TASK_STYLE_COLUMN_DEFAULTS.bodyBgGlass),
   bodyBorderColor: text("body_border_color")
     .notNull()
     .default(TASK_STYLE_COLUMN_DEFAULTS.bodyBorderColor),

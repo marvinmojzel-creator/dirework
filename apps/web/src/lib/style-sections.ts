@@ -221,6 +221,13 @@ export const TIMER_STYLE_FIELDS: readonly TimerField[] = withLengthLimits<TimerS
       kind: "opacity",
     },
     {
+      path: "background.glass",
+      group: "Panel",
+      label: "Schedule Planner glass effect",
+      section: "opacity",
+      kind: "switch",
+    },
+    {
       path: "ring.fillOpacity",
       group: "Progress ring",
       label: "Fill",
@@ -673,6 +680,13 @@ export const TASK_STYLE_FIELDS: readonly TaskField[] = withLengthLimits<TaskStyl
       label: "Background",
       section: "opacity",
       kind: "opacity",
+    },
+    {
+      path: "body.background.glass",
+      group: "Body",
+      label: "Schedule Planner glass effect",
+      section: "opacity",
+      kind: "switch",
     },
     {
       path: "task.background.opacity",

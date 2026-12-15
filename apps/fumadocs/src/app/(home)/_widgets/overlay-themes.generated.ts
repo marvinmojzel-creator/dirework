@@ -11,6 +11,12 @@ export const OVERLAY_THEMES = {
     text: "#FFFFFF",
     username: "#A8BCFF",
   },
+  "Schedule Planner Glass": {
+    bg: "#262430",
+    accent: "#E2C9FF",
+    text: "#F8F4FF",
+    username: "#EFE0FF",
+  },
   "Ocean Depths": {
     bg: "#0A1628",
     accent: "#2DD4BF",
@@ -48,6 +54,7 @@ export type OverlayTheme = (typeof OVERLAY_THEMES)[OverlayThemeName];
 
 export const OVERLAY_THEME_NAMES = [
   "Default",
+  "Schedule Planner Glass",
   "Ocean Depths",
   "Liquid Glass Dark",
   "Cozy Cottage",

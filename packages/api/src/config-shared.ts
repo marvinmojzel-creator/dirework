@@ -416,7 +416,12 @@ export function buildTimerStylesConfig(row: TimerStyle): TimerStylesConfig {
 export function nestTimerStyleRow(s: TimerStyle) {
   return {
     dimensions: { width: s.width, height: s.height },
-    background: { color: s.bgColor, opacity: s.bgOpacity, borderRadius: s.bgBorderRadius },
+    background: {
+      color: s.bgColor,
+      opacity: s.bgOpacity,
+      borderRadius: s.bgBorderRadius,
+      glass: s.bgGlass,
+    },
     ring: {
       enabled: s.ringEnabled,
       trackColor: s.ringTrackColor,
@@ -483,7 +488,7 @@ export function nestTaskStyleRow(s: TaskStyle) {
       padding: s.headerPadding,
     },
     body: {
-      background: { color: s.bodyBgColor, opacity: s.bodyBgOpacity },
+      background: { color: s.bodyBgColor, opacity: s.bodyBgOpacity, glass: s.bodyBgGlass },
       border: { color: s.bodyBorderColor, width: s.bodyBorderWidth, radius: s.bodyBorderRadius },
       padding: { vertical: s.bodyPaddingVertical, horizontal: s.bodyPaddingHorizontal },
     },
@@ -667,6 +672,7 @@ export const timerStylesInputSchema = z.object({
       color: cssColorSchema.optional(),
       opacity: opacitySchema.optional(),
       borderRadius: timerLength("background.borderRadius"),
+      glass: z.boolean().optional(),
     })
     .optional(),
   ring: z
@@ -708,6 +714,7 @@ export function flattenTimerStyles(input: TimerStylesInput) {
     ...(input.background?.borderRadius != null && {
       bgBorderRadius: input.background.borderRadius,
     }),
+    ...(input.background?.glass != null && { bgGlass: input.background.glass }),
     ...(input.ring?.enabled != null && { ringEnabled: input.ring.enabled }),
     ...(input.ring?.trackColor != null && { ringTrackColor: input.ring.trackColor }),
     ...(input.ring?.trackOpacity != null && { ringTrackOpacity: input.ring.trackOpacity }),
@@ -779,7 +786,7 @@ export const taskStylesInputSchema = z.object({
     .optional(),
   body: z
     .object({
-      background: opacityGroupSchema.optional(),
+      background: opacityGroupSchema.extend({ glass: z.boolean().optional() }).optional(),
       border: borderGroupSchema("body").optional(),
       padding: z
         .object({
@@ -867,6 +874,7 @@ export function flattenTaskStyles(input: TaskStylesInput) {
     ...(input.body?.background?.opacity != null && {
       bodyBgOpacity: input.body.background.opacity,
     }),
+    ...(input.body?.background?.glass != null && { bodyBgGlass: input.body.background.glass }),
     ...(input.body?.border?.color != null && { bodyBorderColor: input.body.border.color }),
     ...(input.body?.border?.width != null && { bodyBorderWidth: input.body.border.width }),
     ...(input.body?.border?.radius != null && { bodyBorderRadius: input.body.border.radius }),

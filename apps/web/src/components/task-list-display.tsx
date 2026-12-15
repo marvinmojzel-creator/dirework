@@ -367,6 +367,9 @@ function AuthorGroup({ group, config }: { group: TaskGroup; config: TaskStylesCo
   return (
     <div
       data-task-group
+      data-overlay-glass={
+        config.body.background.glass && config.task.background.opacity > 0 ? "card" : undefined
+      }
       style={{
         backgroundColor: colorWithOpacity(
           config.task.background.color,
@@ -445,6 +448,7 @@ export function TaskListDisplay({
   const groups = groupTasksByAuthor(displayTasks, counts?.doneByAuthor ?? countDoneByAuthor(tasks));
   const doneCount = counts?.done ?? tasks.filter((t) => t.status === "done").length;
   const totalCount = counts ? counts.open + counts.done : tasks.length;
+  const glass = config.body.background.glass;
 
   return (
     <div
@@ -453,6 +457,7 @@ export function TaskListDisplay({
     >
       {/* Header */}
       <div
+        data-overlay-glass={glass && config.header.background.opacity > 0 ? "header" : undefined}
         className="flex flex-shrink-0 items-center justify-between"
         style={{
           height: config.header.height,
@@ -492,6 +497,7 @@ export function TaskListDisplay({
 
       {/* Body with task list */}
       <div
+        data-overlay-glass={glass && config.body.background.opacity > 0 ? "body" : undefined}
         className="flex flex-1 flex-col overflow-hidden"
         style={{
           backgroundColor: colorWithOpacity(

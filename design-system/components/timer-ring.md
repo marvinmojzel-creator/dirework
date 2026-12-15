@@ -68,6 +68,7 @@ changed or added default fails until this spec moves with it.
 | `background.color` | `DEFAULT_TIMER_STYLES` | `#091533` |
 | `background.opacity` | `DEFAULT_TIMER_STYLES` | `0.92` |
 | `background.borderRadius` | `DEFAULT_TIMER_STYLES` | `22%` |
+| `background.glass` | `DEFAULT_TIMER_STYLES` | `false` |
 | `ring.enabled` | `DEFAULT_TIMER_STYLES` | `true` |
 | `ring.trackColor` | `DEFAULT_TIMER_STYLES` | `#ffffff` |
 | `ring.trackOpacity` | `DEFAULT_TIMER_STYLES` | `0.14` |

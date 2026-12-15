@@ -50,7 +50,7 @@ function tasks(
 }
 
 /**
- * The six built-in presets, in Theme Center display order. `id` is how
+ * The built-in presets, in Theme Center display order. `id` is how
  * `detectMatchingPreset` reports the active one, so keep ids stable.
  */
 export const themePresets: ThemePreset[] = [
@@ -67,7 +67,58 @@ export const themePresets: ThemePreset[] = [
     taskStyles: JSON.parse(JSON.stringify(defaultTaskStyles)) as TaskStylesConfig,
   },
 
-  // ─── 2. Ocean Depths (calm navy + teal) ─────────────────────────────
+  {
+    id: "schedule-planner-glass",
+    name: "Schedule Planner Glass",
+    description: "Smoked violet glass with a lavender rim and a soft ribbon reflection",
+    preview: { bg: "#262430", accent: "#e2c9ff", text: "#f8f4ff" },
+    timerStyles: {
+      dimensions: { width: "320px", height: "240px" },
+      background: { color: "#262430", opacity: 0.82, borderRadius: "26px", glass: true },
+      ring: {
+        ...defaultTimerStyles.ring,
+        trackColor: "#d9b8ff",
+        trackOpacity: 0.19,
+        fillColor: "#e2c9ff",
+        width: 4,
+        gap: 12,
+      },
+      text: { ...defaultTimerStyles.text, color: "#f8f4ff" },
+      fontSizes: { label: "16px", time: "60px", cycle: "16px" },
+    },
+    taskStyles: tasks({
+      header: {
+        height: "58px",
+        background: { color: "#262430", opacity: 0.82 },
+        border: { color: "#d9b8ff", width: "0px", radius: "26px 26px 0 0" },
+        fontSize: "24px",
+        fontColor: "#f8f4ff",
+        padding: "12px 18px",
+      },
+      body: {
+        background: { color: "#262430", opacity: 0.82, glass: true },
+        border: { color: "#d9b8ff", width: "0px", radius: "0 0 26px 26px" },
+        padding: { vertical: "12px", horizontal: "12px" },
+      },
+      task: {
+        ...defaultTaskStyles.task,
+        background: { color: "#3a344a", opacity: 0.86 },
+        border: { color: "#d9b8ff", width: "0px", radius: "16px" },
+        fontSize: "21px",
+        fontColor: "#f8f4ff",
+        usernameColor: "#efe0ff",
+        marginBottom: "10px",
+      },
+      taskDone: { background: { color: "#262430", opacity: 0.55 }, fontColor: "#dcd1e9" },
+      checkbox: {
+        ...defaultTaskStyles.checkbox,
+        border: { color: "#b59acf", width: "1px", radius: "6px" },
+        tickColor: "#e2c9ff",
+      },
+    }),
+  },
+
+  // Ocean Depths (calm navy + teal)
   {
     id: "ocean-depths",
     name: "Ocean Depths",
@@ -75,7 +126,7 @@ export const themePresets: ThemePreset[] = [
     preview: { bg: "#0a1628", accent: "#2dd4bf", text: "#e0f2fe" },
     timerStyles: {
       dimensions: { width: "300px", height: "300px" },
-      background: { color: "#0a1628", opacity: 0.92, borderRadius: "22%" },
+      background: { color: "#0a1628", opacity: 0.92, borderRadius: "22%", glass: false },
       ring: {
         enabled: true,
         trackColor: "#2dd4bf",
@@ -103,7 +154,7 @@ export const themePresets: ThemePreset[] = [
         padding: "12px 18px",
       },
       body: {
-        background: { color: "#0a1628", opacity: 0.9 },
+        background: { color: "#0a1628", opacity: 0.9, glass: false },
         border: { color: "#163050", width: "0px", radius: "0 0 12px 12px" },
         padding: { vertical: "8px", horizontal: "8px" },
       },
@@ -138,7 +189,7 @@ export const themePresets: ThemePreset[] = [
     preview: { bg: "#1c1c1e", accent: "#0a84ff", text: "#f5f5f7" },
     timerStyles: {
       dimensions: { width: "300px", height: "300px" },
-      background: { color: "#2c2c2e", opacity: 0.9, borderRadius: "22%" },
+      background: { color: "#2c2c2e", opacity: 0.9, borderRadius: "22%", glass: false },
       ring: {
         enabled: true,
         trackColor: "#48484a",
@@ -167,7 +218,7 @@ export const themePresets: ThemePreset[] = [
         padding: "12px 18px",
       },
       body: {
-        background: { color: "#1c1c1e", opacity: 0.9 },
+        background: { color: "#1c1c1e", opacity: 0.9, glass: false },
         border: { color: "#48484a", width: "0px", radius: "0 0 16px 16px" },
         padding: { vertical: "8px", horizontal: "8px" },
       },
@@ -202,7 +253,7 @@ export const themePresets: ThemePreset[] = [
     preview: { bg: "#faf3e8", accent: "#b8860b", text: "#4a3015" },
     timerStyles: {
       dimensions: { width: "300px", height: "300px" },
-      background: { color: "#faf3e8", opacity: 0.94, borderRadius: "22%" },
+      background: { color: "#faf3e8", opacity: 0.94, borderRadius: "22%", glass: false },
       ring: {
         enabled: true,
         trackColor: "#d4b896",
@@ -231,7 +282,7 @@ export const themePresets: ThemePreset[] = [
         padding: "12px 18px",
       },
       body: {
-        background: { color: "#faf3e8", opacity: 0.92 },
+        background: { color: "#faf3e8", opacity: 0.92, glass: false },
         border: { color: "#e0d0b8", width: "0px", radius: "0 0 14px 14px" },
         padding: { vertical: "8px", horizontal: "8px" },
       },
@@ -266,7 +317,7 @@ export const themePresets: ThemePreset[] = [
     preview: { bg: "#ffffff", accent: "#6366f1", text: "#111827" },
     timerStyles: {
       dimensions: { width: "300px", height: "300px" },
-      background: { color: "#ffffff", opacity: 0.96, borderRadius: "22%" },
+      background: { color: "#ffffff", opacity: 0.96, borderRadius: "22%", glass: false },
       ring: {
         enabled: true,
         trackColor: "#e5e7eb",
@@ -294,7 +345,7 @@ export const themePresets: ThemePreset[] = [
         padding: "12px 18px",
       },
       body: {
-        background: { color: "#ffffff", opacity: 0.96 },
+        background: { color: "#ffffff", opacity: 0.96, glass: false },
         border: { color: "#e5e7eb", width: "1px", radius: "0 0 10px 10px" },
         padding: { vertical: "8px", horizontal: "8px" },
       },
@@ -329,7 +380,7 @@ export const themePresets: ThemePreset[] = [
     preview: { bg: "#0e0e10", accent: "#9146ff", text: "#efeff1" },
     timerStyles: {
       dimensions: { width: "300px", height: "300px" },
-      background: { color: "#0e0e10", opacity: 0.92, borderRadius: "22%" },
+      background: { color: "#0e0e10", opacity: 0.92, borderRadius: "22%", glass: false },
       ring: {
         enabled: true,
         trackColor: "#9146ff",
@@ -357,7 +408,7 @@ export const themePresets: ThemePreset[] = [
         padding: "12px 18px",
       },
       body: {
-        background: { color: "#0e0e10", opacity: 0.92 },
+        background: { color: "#0e0e10", opacity: 0.92, glass: false },
         border: { color: "#1f1f23", width: "0px", radius: "0 0 12px 12px" },
         padding: { vertical: "8px", horizontal: "8px" },
       },

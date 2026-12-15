@@ -281,6 +281,7 @@ export const TIMER_STYLE_COLUMN_DEFAULTS = {
   bgColor: "#091533",
   bgOpacity: 0.85,
   bgBorderRadius: "22%",
+  bgGlass: false,
   ringEnabled: true,
   ringTrackColor: "#ffffff",
   ringTrackOpacity: 0.18,
@@ -320,6 +321,7 @@ export const TASK_STYLE_COLUMN_DEFAULTS = {
   headerPadding: "12px 16px",
   bodyBgColor: "#091533",
   bodyBgOpacity: 0.85,
+  bodyBgGlass: false,
   bodyBorderColor: "#1b2b52",
   bodyBorderWidth: "1px",
   bodyBorderRadius: "0 0 12px 12px",
@@ -393,7 +395,7 @@ export const LEGACY_TASK_STYLE_VALUES: Partial<
  */
 export const DEFAULT_TIMER_STYLES = {
   dimensions: { width: "300px", height: "300px" },
-  background: { color: "#091533", opacity: 0.92, borderRadius: "22%" },
+  background: { color: "#091533", opacity: 0.92, borderRadius: "22%", glass: false },
   ring: {
     enabled: true,
     trackColor: "#ffffff",
@@ -427,7 +429,7 @@ export const DEFAULT_TASK_STYLES = {
     padding: "12px 18px",
   },
   body: {
-    background: { color: "#091533", opacity: 0.9 },
+    background: { color: "#091533", opacity: 0.9, glass: false },
     border: { color: "#1b2b52", width: "0px", radius: "0 0 14px 14px" },
     padding: { vertical: "8px", horizontal: "8px" },
   },

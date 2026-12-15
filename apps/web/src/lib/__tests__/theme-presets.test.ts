@@ -54,8 +54,11 @@ describe("default styles", () => {
 });
 
 describe("themePresets", () => {
-  it("should have 6 presets", () => {
-    expect(themePresets).toHaveLength(6);
+  it("ships seven presets, with glass enabled for both Schedule Planner overlays", () => {
+    expect(themePresets).toHaveLength(7);
+    const glass = themePresets.find((preset) => preset.id === "schedule-planner-glass");
+    expect(glass?.timerStyles.background.glass).toBe(true);
+    expect(glass?.taskStyles.body.background.glass).toBe(true);
   });
 
   it("should have unique IDs for all presets", () => {

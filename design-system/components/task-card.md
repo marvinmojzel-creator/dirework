@@ -100,6 +100,7 @@ changed or added default fails until this spec moves with it.
 | `header.padding` | `DEFAULT_TASK_STYLES` | `12px 18px` |
 | `body.background.color` | `DEFAULT_TASK_STYLES` | `#091533` |
 | `body.background.opacity` | `DEFAULT_TASK_STYLES` | `0.9` |
+| `body.background.glass` | `DEFAULT_TASK_STYLES` | `false` |
 | `body.border.color` | `DEFAULT_TASK_STYLES` | `#1b2b52` |
 | `body.border.width` | `DEFAULT_TASK_STYLES` | `0px` |
 | `body.border.radius` | `DEFAULT_TASK_STYLES` | `0 0 14px 14px` |
