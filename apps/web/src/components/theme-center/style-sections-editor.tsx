@@ -1,7 +1,7 @@
 "use client";
 
-// Renders a style editor as four sections (Colors · Typography · Layout · Opacity) from the
-// field lists in lib/style-sections.ts. Inside a section, rows are grouped by the overlay
+// Renders the sections defined by the field lists in lib/style-sections.ts.
+// Inside a section, rows are grouped by the overlay
 // part they style (Header, Progress ring…), each group a fieldset so a row's short label
 // ("Background") is read with its part; on a wide editor the groups flow into two columns.
 // Each section's menu resets it to the Default theme.
@@ -27,14 +27,22 @@ import {
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SectionGroup } from "@/components/section-group";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ColorInput } from "./color-input";
-import { SliderRow, SwitchRow, TextFieldRow } from "./field-row";
+import { FieldRow, fieldDescribedBy, SliderRow, SwitchRow, TextFieldRow } from "./field-row";
 import { FontSelect } from "./font-select";
 import { IconPickerRow } from "./icon-picker";
 import { OpacitySliderRow } from "./style-field-groups";
@@ -136,6 +144,39 @@ function FieldControl<T>({
           hint={hint}
         />
       );
+    case "select":
+      return (
+        <FieldRow label={field.label} id={id} hint={hint}>
+          <Select
+            items={field.options}
+            value={value as string}
+            onValueChange={(next) => next && set(next)}
+          >
+            <SelectTrigger id={id} className="w-full" aria-describedby={fieldDescribedBy(id, hint)}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(field.options).map(([key, label]) => (
+                <SelectItem key={key} value={key}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FieldRow>
+      );
+    case "text":
+      return (
+        <FieldRow label={field.label} id={id} hint={hint}>
+          <Input
+            id={id}
+            value={value as string}
+            maxLength={field.maxLength}
+            onChange={(event) => set(event.target.value)}
+            aria-describedby={fieldDescribedBy(id, hint)}
+          />
+        </FieldRow>
+      );
   }
 }
 
@@ -170,53 +211,55 @@ export function StyleSectionsEditor<T>({
 
   return (
     <div className="space-y-3">
-      {STYLE_SECTIONS.map((section) => {
-        const visible = fields.filter((f) => f.section === section.id && !f.hidden?.(styles));
-        const canReset = sectionDiffers(styles, defaults, fields, section.id);
-        return (
-          <SectionGroup
-            key={section.id}
-            title={section.title}
-            defaultOpen={section.id === "colors"}
-            menu={
-              <SectionMenu
-                section={section.id}
-                title={section.title}
-                canReset={canReset}
-                onReset={setPendingReset}
-              />
-            }
-          >
-            {/* Groups flow into two balanced columns once the editor is wide enough (a
+      {STYLE_SECTIONS.filter((section) => fields.some((field) => field.section === section.id)).map(
+        (section) => {
+          const visible = fields.filter((f) => f.section === section.id && !f.hidden?.(styles));
+          const canReset = sectionDiffers(styles, defaults, fields, section.id);
+          return (
+            <SectionGroup
+              key={section.id}
+              title={section.title}
+              defaultOpen={section.id === "colors"}
+              menu={
+                <SectionMenu
+                  section={section.id}
+                  title={section.title}
+                  canReset={canReset}
+                  onReset={setPendingReset}
+                />
+              }
+            >
+              {/* Groups flow into two balanced columns once the editor is wide enough (a
                 container query: the column's width depends on the preview rail, not the
                 viewport), and a group never splits. A lone column caps at max-w-md, so a
                 label never sits a screen's width from its control. */}
-            <div className="@container">
-              <div className="@2xl:columns-2 @2xl:gap-8">
-                {groupFields(visible).map(([group, rows]) => (
-                  <fieldset
-                    key={group}
-                    className="mb-6 min-w-0 max-w-md break-inside-avoid last:mb-0 space-y-2.5 border-0 p-0"
-                  >
-                    <legend className="mb-3 w-full border-b border-border pb-1.5 text-sm font-semibold text-foreground">
-                      {group}
-                    </legend>
-                    {rows.map((field) => (
-                      <FieldControl
-                        key={field.path}
-                        field={field}
-                        styles={styles}
-                        onChange={onChange}
-                        idPrefix={idPrefix}
-                      />
-                    ))}
-                  </fieldset>
-                ))}
+              <div className="@container">
+                <div className="@2xl:columns-2 @2xl:gap-8">
+                  {groupFields(visible).map(([group, rows]) => (
+                    <fieldset
+                      key={group}
+                      className="mb-6 min-w-0 max-w-md break-inside-avoid last:mb-0 space-y-2.5 border-0 p-0"
+                    >
+                      <legend className="mb-3 w-full border-b border-border pb-1.5 text-sm font-semibold text-foreground">
+                        {group}
+                      </legend>
+                      {rows.map((field) => (
+                        <FieldControl
+                          key={field.path}
+                          field={field}
+                          styles={styles}
+                          onChange={onChange}
+                          idPrefix={idPrefix}
+                        />
+                      ))}
+                    </fieldset>
+                  ))}
+                </div>
               </div>
-            </div>
-          </SectionGroup>
-        );
-      })}
+            </SectionGroup>
+          );
+        },
+      )}
 
       {/* Resetting replaces edits, so it confirms first; it only changes the draft. */}
       <ConfirmDialog

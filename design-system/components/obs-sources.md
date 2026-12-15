@@ -7,6 +7,9 @@ tokens: [color.scheme, radius, font.family]
 
 ## Purpose
 
+The recommended size and preview aspect ratio follow the saved check-in placement.
+Left and right use 1400 × 800, above and below use 700 × 1500, and a single list uses 700 × 800.
+
 Both overlay URLs in one place on the dashboard: the last block of the timer console's right
 column (`dashboard/dashboard.tsx`, under Transport, "Now" and the session settings), so the
 task board below can take the full width. One tab per overlay, so the page shows one masked
@@ -20,12 +23,12 @@ URL row at a time instead of two look-alike rows in two panels.
   - `SecretUrlRow` with Show / Copy / Reset (label "Timer overlay" / "Tasks overlay"; the
     reset confirm says an OBS source on the old URL goes blank).
   - "Add the URL as a browser source in OBS" beside the size chip: `300 × 300` for the timer,
-    `700 × 800` for the tasks (a mono pill whose tooltip explains the size; `sourceSizeLabel`
+    the saved placement’s size for tasks (a mono pill whose tooltip explains the size; `sourceSizeLabel`
     of `TIMER_SOURCE_FALLBACK` / `TASKS_SOURCE` in `lib/preview-session.ts`, which the setup
     checklist's steps also read).
   - A ghost `xs` "Live preview" toggle (`aria-pressed`, eye / eye-off icon).
   - Below `lg`, while the toggle is on, a `panel-inset bg-grain` stage at the overlay's aspect
-    ratio (`1 / 1`, `7 / 8`) holding the overlay page in an `iframe`.
+    ratio holding the overlay page in an `iframe`.
 - `ObsPreviewColumn` (from `lg`, while the toggle is on): the timer console's third column,
   an `aside` named "Live preview" with the selected overlay's name ("Timer overlay" /
   "Tasks overlay", `console-label` `h3`), a ghost `icon-xs` close (X) button and the same

@@ -529,7 +529,7 @@ describe("createBotSession ingest", () => {
     });
     await vi.advanceTimersByTimeAsync(0);
 
-    for (const line of ["!lurk", "!so @friend", "!tasks", "!!task x", "!task write docs"]) {
+    for (const line of ["!lurk", "!so @friend", "!uptime", "!!task x", "!task write docs"]) {
       callbacks().onChat?.(chat(line));
     }
     // Same case-insensitivity and bypass-suffix stripping as the server parser.

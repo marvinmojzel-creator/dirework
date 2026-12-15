@@ -48,9 +48,6 @@ export const ACTIVE_LABEL_MIN_PX = 14;
 /** Opacity of the "+N more" footer a non-scrolling task list shows when rows are cut off. */
 export const MORE_FOOTER_OPACITY = 0.8;
 
-/** Vertical gap (px) between task rows inside an author group. */
-export const TASK_ROW_GAP_PX = 2;
-
 /** One author group of a non-scrolling list, measured from the top of the list area. */
 export interface ListGroupBox {
   /** The group card's bottom edge. */

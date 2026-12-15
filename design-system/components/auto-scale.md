@@ -16,8 +16,8 @@ Center preview (`style-preview-panel`), which also scales its whole 1920 × 1080
 ## Anatomy
 
 - Outer container: `flex h-full w-full items-center justify-center overflow-hidden`, so the
-  child is centered in the source.
-- Inner wrapper: `transform: scale(n)` with `transform-origin: center`.
+  child is centered in the source by default.
+- Inner wrapper: `transform: scale(n)` with `transform-origin: center` or the specified anchor.
 - A `ResizeObserver` watches both the container and the child; the scale is
   `min(containerW / childW, containerH / childH) × margin`. `offsetWidth/Height` read the
   pre-transform size, so the applied scale never feeds back into the measurement.
@@ -27,6 +27,7 @@ Center preview (`style-preview-panel`), which also scales its whole 1920 × 1080
 | Prop | Type | Default | Notes |
 |---|---|---|---|
 | `children` | `ReactNode` | required | The fixed-size element to fit |
+| `anchor` | `{x, y}` | centered | Optional percentage coordinates align the scaled child to the same point in its container. |
 | `margin` | `number` | `0.98` | Fraction of the fitted size to use, leaving a sliver of breathing room |
 
 No variants.

@@ -26,6 +26,9 @@ import {
   MAX_CHAT_BYTES,
   utf8ByteLength,
 } from "../config-shared";
+import { DEFAULT_TASK_DESIGN } from "../task-design";
+import { currentCheckin, registerCheckin, settlePages } from "../services/checkin-service";
+import { loadTaskOverlayPayload } from "../services/overlay-service";
 import { getTimerEta } from "../services/timer-service";
 import { appRouter } from "../routers/index";
 import { createSqliteDb } from "./helpers/sqlite-db";
@@ -333,10 +336,10 @@ describe("bot.ingest !next", () => {
     await say("!task first");
     // A concurrent dashboard/mod completion lands between the command's read of
     // the active task and replaceActiveTask's guarded insert/complete/count/
-    // activate batch (the only four-statement batch on this path).
+    // activate batch (the only five-statement batch on this path).
     const batch = db.batch.bind(db);
     db.batch = (async (statements: Parameters<typeof batch>[0]) => {
-      if (statements.length === 4) await db.update(schema.task).set({ status: "done" });
+      if (statements.length === 5) await db.update(schema.task).set({ status: "done" });
       return batch(statements);
     }) as unknown as typeof db.batch;
 
@@ -1652,4 +1655,240 @@ describe("bot dock buttons (getSession identity → ingest as the broadcaster)",
       muted: false,
     });
   });
+});
+
+describe("personal check-in pages", () => {
+  const options = { ...DEFAULT_TASK_DESIGN.checkin, enabled: true, visits: true };
+  const enable = async () =>
+    db
+      .update(schema.taskStyle)
+      .set({ designJson: JSON.stringify({ ...DEFAULT_TASK_DESIGN, checkin: options }) });
+  it("keeps normal mode intact and preserves pipes", async () => {
+    await say("!checkin One | Two");
+    await say("!task A | B");
+    expect(await tasks()).toMatchObject([{ text: "A | B" }]);
+    expect(await db.query.viewerCheckin.findMany()).toEqual([]);
+  });
+  it("shares the numbers from !today, limits the board to active tasks and auto-promotes", async () => {
+    await enable();
+    const { replies } = await say("!task One; Two; Three", { isMod: true });
+    expect(replies[0]).toContain("!focus #1");
+    expect(await currentCheckin(db, options)).toMatchObject({
+      name: "Viewer",
+      streak: 1,
+      visits: 1,
+      badges: [{ label: "Mod" }],
+      tasks: [{ text: "One" }, { text: "Two" }, { text: "Three" }],
+    });
+    await say("!focus #4");
+    expect(await currentCheckin(db, options)).not.toBeNull();
+    await say("!focus #2");
+    expect(await currentCheckin(db, options)).toBeNull();
+    const list = await loadTaskOverlayPayload(db);
+    expect(list.tasks).toMatchObject([{ text: "Two" }]);
+    expect(list.counts.openByAuthor).toEqual({ "2000": 3 });
+    await say("!mypage");
+    expect((await currentCheckin(db, options))?.tasks.map((t) => t.text)).toEqual([
+      "One",
+      "Two",
+      "Three",
+    ]);
+    await say("!focus #2");
+    expect(await currentCheckin(db, options)).toBeNull();
+    await say("!done");
+    expect((await loadTaskOverlayPayload(db)).tasks).toMatchObject([{ text: "One" }]);
+    expect(await db.query.viewerTaskDay.findMany()).toMatchObject([{ done: 1 }]);
+    expect(await db.query.viewerCheckin.findMany()).toMatchObject([{ visits: 1 }]);
+  });
+  it("handles single lines, a waiting viewer, an early choice and expiry", async () => {
+    await enable();
+    await say("!checkin");
+    await say("!task One");
+    expect(await currentCheckin(db, options)).toMatchObject({ kind: "single" });
+    await say("!task Two");
+    await say("!task A; B", { username: "other", twitchId: "3000" });
+    await say("!mypage");
+    expect((await currentCheckin(db, options))?.tasks[0]?.text).toBe("One");
+    expect(await db.query.checkinSlot.findMany()).toHaveLength(2);
+    await say("!focus #2");
+    expect(await currentCheckin(db, options)).toBeNull();
+    expect((await currentCheckin(db, options, Date.now() + 7000))?.tasks[0]?.text).toBe("A");
+    expect(await currentCheckin(db, options, Date.now() + 40000)).toBeNull();
+  });
+  it("requires a manual check-in when configured and shows an empty welcome", async () => {
+    await db.update(schema.taskStyle).set({
+      designJson: JSON.stringify({
+        ...DEFAULT_TASK_DESIGN,
+        checkin: { ...options, autoCheckin: false },
+      }),
+    });
+    expect((await say("!task A")).replies[0]).toContain("!checkin");
+    expect(await tasks()).toHaveLength(0);
+    await say("!checkin");
+    expect(await currentCheckin(db, options)).toMatchObject({ kind: "welcome", tasks: [] });
+    await say("!task A");
+    expect(await tasks()).toMatchObject([{ status: "active" }]);
+    await say("!done");
+    expect(await currentCheckin(db, options)).toMatchObject({ kind: "complete", tasks: [] });
+    expect(await currentCheckin(db, options, Date.now() + 9000)).toBeNull();
+  });
+  it("keeps a saved plan parked when the new list exceeds the viewer limit", async () => {
+    await enable();
+    await say("!task A; B");
+    await say("!checkout");
+    expect((await say("!task " + Array(19).fill("Extra").join("; "))).replies[0]).toContain(
+      "!checkin",
+    );
+    expect((await loadTaskOverlayPayload(db)).counts.open).toBe(0);
+    await say("!checkin");
+    expect((await currentCheckin(db, options))?.tasks.map((t) => t.text)).toEqual(["A", "B"]);
+    await say("!done #2");
+    expect((await loadTaskOverlayPayload(db)).tasks).toMatchObject([{ text: "A" }]);
+  });
+  it("parks tasks outside active capacity, restores in order and settles exactly once", async () => {
+    await enable();
+    await say("!task A; B; C");
+    await say("!focus #2");
+    await say("!checkout");
+    expect((await loadTaskOverlayPayload(db)).counts.open).toBe(0);
+    await say("!clear all", { isMod: true });
+    expect((await say("!mypage")).replies[0]).toContain("!checkin");
+    await say("!checkin");
+    expect((await currentCheckin(db, options))?.tasks.map((t) => t.text)).toEqual(["A", "B", "C"]);
+    await say("!mypage");
+    await settlePages(db, Date.now() + 31000);
+    expect((await loadTaskOverlayPayload(db)).tasks).toMatchObject([{ text: "A" }]);
+    await say("!focus #3");
+    await settlePages(db, Date.now() + 62000);
+    expect((await loadTaskOverlayPayload(db)).tasks).toMatchObject([{ text: "C" }]);
+    await say("!mypage");
+    await settlePages(db, Date.now() + 62000);
+    expect((await loadTaskOverlayPayload(db)).tasks).toMatchObject([{ text: "C" }]);
+  });
+  it("reopens the choice after done and respects a manual-only timeout", async () => {
+    await db.update(schema.taskStyle).set({
+      designJson: JSON.stringify({
+        ...DEFAULT_TASK_DESIGN,
+        checkin: { ...options, chooseAfterDone: true, timeoutFirst: false, autoSingle: false },
+      }),
+    });
+    await say("!task A; B; C");
+    await say("!focus #1");
+    await say("!done");
+    expect((await currentCheckin(db, options))?.tasks).toHaveLength(2);
+    await settlePages(db, Date.now() + 31000);
+    expect((await loadTaskOverlayPayload(db)).tasks).toHaveLength(0);
+    await say("!focus #2");
+    await say("!done");
+    expect((await currentCheckin(db, options))?.tasks).toHaveLength(1);
+  });
+  it("keeps local dates across DST, deduplicates days and filters hidden stats", async () => {
+    await enable();
+    await say("!task One; Two");
+    const viewer = { twitchId: "2000", displayName: "Viewer" };
+    await db.delete(schema.viewerCheckin);
+    await db.delete(schema.checkinSlot);
+    const stamp = Date.parse("2026-03-29T22:30Z");
+    const visit = (ms: number) =>
+      registerCheckin(db, viewer, "Europe/Berlin", { seconds: 30, badges: [] }, ms);
+    await visit(stamp - 23 * 3600000);
+    await visit(stamp);
+    await visit(stamp + 100);
+    await db.insert(schema.viewerTaskDay).values([
+      { twitchId: "2000", day: "2026-03-29", done: 5 },
+      { twitchId: "2000", day: "2026-03-30", done: 4 },
+    ]);
+    expect(await currentCheckin(db, options, stamp + 500)).toMatchObject({
+      previous: "2026-03-29",
+      visits: 2,
+      streak: 2,
+      lastWeek: 5,
+    });
+    expect(
+      await currentCheckin(db, { ...options, lastWeek: false }, stamp + 500),
+    ).not.toHaveProperty("lastWeek");
+    await visit(stamp + 2 * 86400000);
+    expect((await db.query.viewerCheckin.findFirst())?.streak).toBe(1);
+  });
+  it("respects access, mute and both plan and individual caps", async () => {
+    await enable();
+    await db.update(schema.botConfig).set({ taskAccess: "vips" });
+    await say("!task A; B");
+    expect(await tasks()).toHaveLength(0);
+    await db.update(schema.botConfig).set({ taskAccess: "everyone", muted: true });
+    await say("!task A; B");
+    expect(await tasks()).toHaveLength(0);
+    await db.update(schema.botConfig).set({ muted: false });
+    await say("!task A ;; B");
+    await say("!task " + "A; ".repeat(20) + "B");
+    expect(await tasks()).toHaveLength(0);
+    await say("!task " + "A; ".repeat(19) + "B");
+    await say("!task extra");
+    expect(await tasks()).toHaveLength(20);
+  });
+});
+
+it("uses Twitch channel badges in preference to global ones and caches only public IDs", async () => {
+  await db.update(schema.taskStyle).set({
+    designJson: JSON.stringify({
+      ...DEFAULT_TASK_DESIGN,
+      checkin: { ...DEFAULT_TASK_DESIGN.checkin, enabled: true },
+    }),
+  });
+  await db.insert(schema.botAccount).values({
+    twitchId: "4000",
+    username: "direbot",
+    displayName: "DireBot",
+    accessToken: "example-chat-token",
+    refreshToken: "unused",
+    expiresAt: new Date(Date.now() + 3600000),
+  });
+  const fetchMock = vi.fn(async (url: string) =>
+    Response.json({
+      data: [
+        {
+          set_id: "subscriber",
+          versions: [
+            {
+              id: "12",
+              image_url_2x:
+                "https://static-cdn.jtvnw.net/badges/v1/" +
+                (url.includes("broadcaster_id") ? "channel-id" : "global-id") +
+                "/2",
+            },
+            { id: "3", image_url_2x: "https://invalid.test/image" },
+          ],
+        },
+      ],
+    }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  try {
+    const send = (message: string) =>
+      api().bot.ingest({
+        token: BOT_TOKEN,
+        kind: "message",
+        username: "viewer",
+        twitchId: "2000",
+        message,
+        badges: ["subscriber/12", "vip/1"],
+      });
+    await send("!task A; B");
+    await send("!mypage");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const card = await currentCheckin(db, DEFAULT_TASK_DESIGN.checkin);
+    expect(card?.badges).toEqual([
+      { label: "subscriber", image: "https://static-cdn.jtvnw.net/badges/v1/channel-id/2" },
+      { label: "vip" },
+    ]);
+    await send("!focus #2");
+    expect((await loadTaskOverlayPayload(db)).tasks[0]).toMatchObject({ badges: card!.badges });
+    await db.update(schema.taskStyle).set({ designJson: "{}" });
+    expect((await loadTaskOverlayPayload(db)).tasks[0]).toMatchObject({ badges: card!.badges });
+    const cache = await db.query.badgeCatalog.findFirst();
+    expect(cache?.images).not.toContain("example-chat-token");
+    expect(cache?.images).not.toContain("invalid.test");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

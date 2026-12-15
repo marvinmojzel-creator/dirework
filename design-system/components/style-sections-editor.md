@@ -8,14 +8,12 @@ tokens: [color.scheme]
 ## Purpose
 
 Renders a Theme Center style editor from data: the field lists in `lib/style-sections.ts`
-place every timer and task style key in one of four sections (Colors, Typography, Layout,
-Opacity), and this component draws them. `TimerStyleEditor` and `TaskStyleEditor` both
-use it, so a new style key shows up in the editor (and in "Reset section") by being added
-to the list, not by new markup.
+place every timer and task style key in a section. Both editors use Colors, Typography,
+Layout and Opacity. The task editor also has Widget glass, Header glass and Card glass.
 
 ## Anatomy
 
-- One `SectionGroup` per entry of `STYLE_SECTIONS`, in that order; Colors opens by default.
+- One `SectionGroup` per applicable entry of `STYLE_SECTIONS`, in that order. Colors opens by default.
 - Inside a section, rows are grouped by the overlay part they style (`field.group`, in
   first-appearance order), each group a `<fieldset>` with a `<legend>` ("Header",
   "Progress ring"…): `text-sm` semibold over a full-width `border-border` rule.
@@ -24,7 +22,7 @@ to the list, not by new markup.
   `break-inside-avoid`, so groups balance down two columns and never split.
 - Each row is the control for its `field.kind`: `ColorInput` (color), `OpacitySliderRow`
   (opacity), `TextFieldRow` (length — `steppable` — and text), `SliderRow` (slider),
-  `SwitchRow` (switch), `FontSelect` (font), each with `field.hint` (a string, or a
+  `SwitchRow` (switch), `FontSelect` (font), text input or select, each with `field.hint` (a string, or a
   function of the styles) as the line under its label.
 - A section menu (`DropdownMenu` on a ghost icon `Button`) with one item, "Reset section".
 - One shared `ConfirmDialog` for the reset.

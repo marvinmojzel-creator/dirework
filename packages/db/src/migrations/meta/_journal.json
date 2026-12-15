@@ -190,6 +190,27 @@
       "when": 1797319968872,
       "tag": "0026_schedule_planner_glass",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1797335332628,
+      "tag": "0027_task_widget_design",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1797337283051,
+      "tag": "0028_viewer_checkins",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797339310945,
+      "tag": "0029_focus_sessions",
+      "breakpoints": true
     }
   ]
 }

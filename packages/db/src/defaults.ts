@@ -1,3 +1,5 @@
+import { DEFAULT_TASK_DESIGN } from "./task-design";
+
 // ── Single source of default config values ──────────────────────────────────
 // Pure data — NO drizzle/env imports. Referenced by:
 //   - the schema column defaults (packages/db/src/schema/app.ts)
@@ -300,6 +302,7 @@ export const TIMER_STYLE_COLUMN_DEFAULTS = {
 
 /** The task_style column DEFAULTs as the applied migrations wrote them. FROZEN. */
 export const TASK_STYLE_COLUMN_DEFAULTS = {
+  designJson: "{}",
   displayShowDone: true,
   displayShowCount: true,
   displayUseCheckboxes: true,
@@ -411,6 +414,7 @@ export const DEFAULT_TIMER_STYLES = {
 
 /** Task overlay counterpart of DEFAULT_TIMER_STYLES (same rules). */
 export const DEFAULT_TASK_STYLES = {
+  design: DEFAULT_TASK_DESIGN,
   display: {
     showDone: true,
     showCount: true,

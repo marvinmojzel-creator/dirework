@@ -29,7 +29,7 @@ browser source can't run DireWork's bundles.
 4. Paste the full overlay URL (e.g. `http://localhost:3001/overlay/t/YOUR_TOKEN`)
 5. Set the dimensions:
    - **Timer:** 300 x 300 (the timer scales to fill the browser source, so any size works)
-   - **Task List:** 700 x 800
+   - **Task List:** 700 × 800 for a single list. For side panels use the size shown in **OBS sources**.
 6. Check **"Shutdown source when not visible"** (recommended — the source reloads cleanly when you switch scenes)
 7. Click **OK**
 
@@ -76,7 +76,7 @@ Both overlays are fully customizable through the **Theme Center** at `/dashboard
 The preview sits beside the editor (below it on a phone) and shows one overlay at a time:
 pick **Timer** or **Tasks**, then a backdrop — dark, light, bright (a sunny camera feed, the
 hardest case for light text) or a checkerboard that shows what is transparent. The task list
-is drawn at the recommended 700 × 800 source size and scaled down, so its proportions match
+uses the recommended source size for your placement and scales down, so its proportions match
 OBS. The sample tasks and countdown are the same demo session the docs and landing page use.
 
 Edits stay in the preview until you save. The chip above the preview reads **Previewing
@@ -87,8 +87,9 @@ save.
 
 The presets sit in a gallery at the top (arrow keys move between them; Enter or Space applies
 one). Below it, the editor has three tabs — **Timer style**, **Task style** and **Phase
-labels** — and a dot on a tab means it holds unsaved edits. Each style tab is split into four
-sections: **Colors** (open first), **Typography**, **Layout** and **Opacity**. Inside a
+labels** — and a dot on a tab means it holds unsaved edits. Both style tabs have **Colors**
+(open first), **Typography**, **Layout** and **Opacity**. Task style also has separate controls
+for the widget, header and card glass. Inside a
 section, settings are grouped by the part of the overlay they change (the panel, the progress
 ring, the header, task rows…).
 
@@ -127,15 +128,60 @@ as you get close. A longer label saved by an earlier version shows cut to 16 cha
 | Section | Options |
 | --- | --- |
 | **Colors** | Background, text and border colors for the header, body and task rows; fallback username color (used when a viewer has no Twitch chat color); done-task background and text; checkbox background, border and tick; bullet color |
-| **Typography** | Header and body fonts; header and task font sizes; tick icon and size; bullet icon and size |
-| **Layout** | Show done tasks, show count, checkboxes, cross out done tasks, lines per task; scroll on/off, speed and loop gap; heights, padding, margins, border widths, corner radii and max width |
+| **Typography** | Header and body fonts and sizes, tick and bullet icons, flat, engraved or raised text |
+| **Layout** | Widget title, title alignment, header and row spacing; author names, progress, Twitch colors and tints; task status labels; checkboxes; scrolling, padding, borders and corner radii |
 | **Opacity** | Background opacity of the header, body, task rows, done tasks and checkboxes |
+| **Widget glass** | Master glass switch, shared light color and materials and lighting for the main surface |
+| **Header glass**, **Card glass** | Independent material, reflection profile, angle and intensity, rim, blur, milkiness, texture and shadow |
+
+Use the background colors and opacity to set the base tint. Textured finishes expose their own
+texture strength and scale. Backdrop blur applies to content behind the glass within the browser
+source. Open the **Tasks** preview and choose **Close-up** to inspect the material and text.
 
 Bullet settings appear only while **Checkboxes** is off. The tick and the bullet are picked
 from a fixed set of icons (dot, circle, check, check in a circle or square, star, sparkles,
 arrow, chevron, paw print, heart, flame, lightning, or none), drawn in the tick or bullet
 color at the size you set. A custom character saved by an earlier version shows as the
 matching icon (a ✔ as the check, a • as the dot), or as the default icon.
+
+### Personal check-ins
+
+Choose **Panel placement** in **Task style → Check-in & focus**. Click **Check-in**
+in the preview to see both panels. Adjust the gap, panel size and position along the edge.
+At 0% the panel starts at the top or left, at 50% it is centered, and at 100% it ends at the bottom or right.
+
+| Open check-in | OBS browser source |
+| --- | --- |
+| Right of list (default) or Left of list | 1400 × 800 |
+| Above list or Below list | 700 × 1500 |
+| Replace list or check-in mode off | 700 × 800 |
+
+Keep the same OBS URL. Update the width and height in the source properties.
+The board stays fixed while the panel opens and closes. Unused space stays transparent.
+Smaller sources scale both views together.
+
+Under **Task style → Check-in & focus**, enable check-in mode to keep one active
+task per viewer on the board. The personal page can show Twitch badges, a
+name, statistics and numbered tasks. Twitch badge images also appear before
+the viewer's name on the board when enabled and available. Reload the OBS bot
+source after upgrading to pick up badge versions.
+
+Choose whether the first `!task` checks a viewer in, one task starts immediately,
+or multiple tasks open the selector. The visible timer defaults to 30 seconds
+and can be set from 15 to 90 seconds. When automatic selection is enabled,
+the first open task starts at zero. Viewers can choose earlier with `!focus #2`.
+
+After `!done`, advance automatically or prompt again. The last completion can
+show an eight-second celebration before returning to the board. With checkout
+enabled, `!checkout` saves open tasks outside board capacity. A new check-in
+restores them in order. **Show help above the list** adds a command guide.
+
+### Color palettes
+
+**Color palettes & generator** offers eight coordinated palettes and three variations on a
+chosen color. Pick a swatch to apply it to the task draft. Enable **Also recolor the timer**
+before picking to include the timer. Opacity, materials, dimensions and task settings stay
+in place.
 
 ### Size limits
 
@@ -163,8 +209,8 @@ rem and em count as 16px.
 ### Theme presets
 
 The Theme Center includes seven built-in presets. Schedule Planner Glass uses a thin timer
-ring, a glossy violet pane and satin task cards. You can toggle the glass effect for each
-overlay under **Opacity**.
+ring, a glossy violet pane and satin task cards. The task glass switch is under **Widget glass**.
+The timer glass switch is under **Opacity**.
 
 1. **Default** — Midnight blue with a cyan ring. A fresh install starts on this preset.
 2. **Schedule Planner Glass** with violet glass, lavender edges and a diagonal reflection

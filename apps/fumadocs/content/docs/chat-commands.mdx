@@ -41,10 +41,36 @@ Once you've connected a [bot account](/docs/twitch-oauth#step-5-connect-the-bot-
 | `!next <text>` | Complete your active task and start a new one |
 | `!help` | Post the 3-step starter guide (the streamer can reword it) |
 
+### Check-in mode
+
+Enable **Check-in mode** under **Theme Center → Task style → Check-in & focus**.
+The shared board shows one active task per viewer. By default, the first `!task`
+also checks you in and opens your page. A single task starts immediately. For
+multiple tasks, pick one with `!focus #2` or wait for the first open task to start
+when the countdown ends. The default is 30 seconds.
+
+| Command | What it does |
+| --- | --- |
+| `!checkin` | Join, restore saved tasks and open your personal page. |
+| `!task Read` | Add one task. |
+| `!task Read; Write; Review` | Add a list in one message. |
+| `!focus #2` | Select the second open task and return to the shared board. |
+| `!mypage` | Review your own numbered tasks without changing your focus. |
+| `!done` | Complete the current task. |
+| `!edit #2 Shop` | Rename the second open task. |
+| `!remove #2` | Delete the second open task. |
+| `!checkout` | Leave the board and save open tasks for your next check-in. |
+
+Numbers refer to your own open tasks in their current order. Check `!mypage` after
+completing or removing a task if you are unsure of its new number.
+
+If automatic check-in is off, type `!checkin` before adding tasks. The channel
+can also disable checkout or prompt you to choose again after `!done`.
+
 ### Who can add tasks
 
-**Dashboard → Bot → Live controls → Who can add tasks** limits the two commands that create
-tasks, `!task` and `!next`. It saves the moment you pick a level:
+**Dashboard → Bot → Live controls → Who can add tasks** limits the commands that create
+tasks, including `!task`, `!next` and `!checkin`. It saves the moment you pick a level:
 
 | Level | Who can add tasks |
 | --- | --- |

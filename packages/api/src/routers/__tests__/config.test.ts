@@ -190,6 +190,7 @@ describe("buildTimerStylesConfig", () => {
 
 describe("buildTaskStylesConfig", () => {
   const fakeTaskStyle = {
+    designJson: "{}",
     id: "singleton",
     displayShowDone: true,
     displayShowCount: true,

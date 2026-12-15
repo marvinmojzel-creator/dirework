@@ -26,6 +26,7 @@ import {
   clearAllTasks,
   clearDoneTasks,
   createTask,
+  createChatPlan,
   editTask,
   findInProgressTasksByUsername,
   getActiveTask,
@@ -48,6 +49,17 @@ import {
   skipTimerWithResult,
   startTimer,
 } from "../services/timer-service";
+import type { DEFAULT_CHECKIN, CheckinCard } from "../task-design";
+import {
+  checkout,
+  leaveCheckin,
+  registerCheckin,
+  sessionFor,
+  restorePlan,
+  settlePages,
+  saveBadges,
+  readBadges,
+} from "../services/checkin-service";
 import type { FollowLookup } from "../services/twitch-helix";
 import {
   COMMAND_HELP_LINES,
@@ -107,6 +119,8 @@ export interface MessageContext {
    * task-creating command at the "followers" level, from a chatter the level doesn't already
    * admit and with no fresh follower_check row. Absent: every such lookup is `unavailable`.
    */
+  readCheckin?: () => Promise<typeof DEFAULT_CHECKIN>;
+  lookupBadges?: () => Promise<CheckinCard["badges"]>;
   lookupFollow?: () => Promise<FollowLookup>;
 }
 
@@ -289,6 +303,9 @@ const TASK_COMMANDS = new Set([
   "!edit",
   "!remove",
   "!focus",
+  "!checkout",
+  "!checkin",
+  "!mypage",
   "!start",
   "!pause",
   "!check",
@@ -381,21 +398,33 @@ async function dispatchMessage(ctx: MessageContext, state: ModerationState): Pro
   if (!config.taskCommandsEnabled || !TASK_COMMANDS.has(command)) return;
   if (!(await claim())) return;
 
+  const checkin = await ctx.readCheckin?.();
+  if (checkin?.enabled) {
+    await settlePages(ctx.db);
+    if (["!task", "!checkin", "!mypage", "!checkout"].includes(command)) {
+      await handleCheckin(command, args, ctx, checkin);
+      return;
+    }
+    if (command === "!next" && !(await sessionFor(ctx.db, userInfo.twitchId))?.joined) {
+      say("Type !checkin before using !next.");
+      return;
+    }
+  }
   switch (command) {
     case "!task":
-      await handleTaskAdd(args, ctx);
+      await handleTaskAdd(args, ctx, checkin?.badges);
       break;
     case "!done":
-      await handleTaskDone(args, ctx);
+      await handleTaskDone(args, ctx, checkin);
       break;
     case "!edit":
       await handleTaskEdit(args, ctx);
       break;
     case "!remove":
-      await handleTaskRemove(args, ctx);
+      await handleTaskRemove(args, ctx, checkin);
       break;
     case "!focus":
-      await handleTaskFocus(args, ctx);
+      await handleTaskFocus(args, ctx, checkin?.enabled);
       break;
     case "!start":
       await handleTaskStart(args, ctx);
@@ -413,7 +442,11 @@ async function dispatchMessage(ctx: MessageContext, state: ModerationState): Pro
       await handleTaskNext(args, ctx);
       break;
     case "!help":
-      say(interpolate(config.task.help, vars));
+      say(
+        checkin?.enabled
+          ? "Join with !checkin, add tasks with !task Read; Write and pick one with !focus #2. !mypage shows your plan. !done finishes your focus."
+          : interpolate(config.task.help, vars),
+      );
       break;
     case "!clear":
       await handleClear(args, ctx);
@@ -428,7 +461,7 @@ function sayCommandList(ctx: MessageContext): void {
     ctx.say(`${name}, the full command list is here: ${ctx.docsUrl}/docs/chat-commands`);
   } else {
     ctx.say(
-      `${name}, available commands: !dw help, !task, !done, !edit, !remove, !focus, !start, !pause, !check, !today, !next, !help, !clear (mods), !timer (mods), !block, !unblock, !mute, !unmute (mods)`,
+      `${name}, available commands: !dw help, !task, !done, !edit, !remove, !focus, !checkin, !mypage, !checkout, !start, !pause, !check, !today, !next, !help, !clear (mods), !timer (mods), !block, !unblock, !mute, !unmute (mods)`,
     );
   }
 }
@@ -554,7 +587,162 @@ async function mayAddTasks(ctx: MessageContext): Promise<boolean> {
   return false;
 }
 
-async function handleTaskAdd(args: string[], ctx: MessageContext): Promise<void> {
+type CheckinOptions = typeof DEFAULT_CHECKIN;
+async function viewerBadges(ctx: MessageContext) {
+  const user = ctx.userInfo;
+  const icons = await ctx.lookupBadges?.().catch(() => []);
+  if (icons?.length) return icons;
+  return [
+    user.isBroadcaster ? "Streamer" : user.isMod ? "Mod" : "",
+    user.isVip ? "VIP" : "",
+    user.isSubscriber ? "Sub" : "",
+  ]
+    .filter(Boolean)
+    .map((label) => ({ label }));
+}
+
+async function handleCheckin(
+  command: string,
+  args: string[],
+  ctx: MessageContext,
+  c: CheckinOptions,
+) {
+  const { db, userInfo: user, config, say } = ctx;
+  const id = user.twitchId;
+  const name = user.displayName;
+  if (command === "!checkout") {
+    if (!c.allowCheckout) {
+      say("Checkout is disabled for this stream.");
+      return;
+    }
+    if (args.length) {
+      say("Type !checkout to save your tasks and leave the board.");
+      return;
+    }
+    const saved = await checkout(db, id);
+    say(`${name}, checked out. ${saved} open tasks saved. Type !checkin to return.`);
+    return;
+  }
+  const adding = command === "!task";
+  const reviewing = command === "!mypage";
+  if (!adding && args.length) {
+    say(`Type ${command} on its own. Add tasks with !task Read; Write.`);
+    return;
+  }
+  if (!reviewing && !(await mayAddTasks(ctx))) return;
+  const current = await sessionFor(db, id);
+  if (!current?.joined && (reviewing || (adding && !c.autoCheckin))) {
+    say(`${name}, type !checkin first to open your page.`);
+    return;
+  }
+  const texts = adding
+    ? args
+        .join(" ")
+        .split(";")
+        .map((t) => chatTaskText([t]))
+    : [];
+  if (texts.some((t) => !t)) {
+    say("Add a task with !task Read or a list with !task Read; Write.");
+    return;
+  }
+  if (!reviewing && !(await restorePlan(db, id, texts.length, CHAT_OPEN_TASK_CAP))) {
+    say(
+      adding
+        ? "This list would exceed the task limit. Type !checkin to restore your saved tasks first."
+        : "There is not enough room on the board yet. Your saved tasks are safe. Try !checkin later.",
+    );
+    return;
+  }
+  if (adding) {
+    const added = await createChatPlan(db, user, texts, user.isBroadcaster, CHAT_OPEN_TASK_CAP);
+    if (!added.length) {
+      say(
+        interpolate(config.task.noTaskAdded, {
+          user: name,
+          channel: ctx.channelName,
+          task: texts[0]!,
+        }),
+      );
+      return;
+    }
+  }
+  const tasks = await getViewerOpenTasks(db, id);
+  const single = tasks.length === 1 && c.autoSingle;
+  if (single && tasks[0]!.status !== "active" && !reviewing) await activateTask(db, tasks[0]!);
+  const icons = c.badges ? await viewerBadges(ctx) : [];
+  if (adding && current?.joined && tasks.length > 1 && !c.autoShow) {
+    await registerCheckin(db, user, ctx.timeZone);
+    if (c.badges) await saveBadges(db, id, icons);
+    await leaveCheckin(db, id);
+    if (!tasks.some((t) => t.status === "active")) await activateTask(db, tasks[0]!);
+    say(`${name}, ${tasks.length} open tasks. Type !mypage to see your plan.`);
+    return;
+  }
+  const choose = !reviewing && tasks.length > 0 && !single;
+  await registerCheckin(db, user, ctx.timeZone, {
+    seconds: c.seconds,
+    badges: icons,
+    reviewing,
+    kind: !tasks.length
+      ? "welcome"
+      : single
+        ? "single"
+        : choose && c.timeoutFirst
+          ? "choose"
+          : "view",
+    waitForChoice: choose,
+  });
+  if (!tasks.length) {
+    say(`Welcome, ${name}! Add your tasks with !task Read; Write.`);
+    return;
+  }
+  if (single && !reviewing) {
+    say(`${name}, you're focusing on #1. Add another task with !task or finish with !done.`);
+    return;
+  }
+  const list = tasks
+    .slice(0, 4)
+    .map((t, i) => `#${i + 1} ${truncateToBytes(t.text, 48)}`)
+    .join(" · ");
+  say(
+    truncateToBytes(
+      `${name}, choose a task with !focus #1. ${list}${tasks.length > 4 ? " · +" + (tasks.length - 4) : ""}`,
+      MAX_CHAT_BYTES,
+    ),
+  );
+}
+
+async function afterCompletion(ctx: MessageContext, c: CheckinOptions, wasActive: boolean) {
+  const { db, userInfo: user } = ctx;
+  const tasks = await getViewerOpenTasks(db, user.twitchId);
+  if (!wasActive && tasks.length) {
+    if (tasks.length === 1 && c.autoSingle && tasks[0]!.status !== "active") {
+      await activateTask(db, tasks[0]!);
+      await leaveCheckin(db, user.twitchId);
+    }
+    return;
+  }
+  const ask = c.chooseAfterDone && tasks.length > 0 && (tasks.length > 1 || !c.autoSingle);
+  await leaveCheckin(db, user.twitchId);
+  if (!ask && (tasks.length || !c.celebrate)) return;
+  const current = await sessionFor(db, user.twitchId);
+  await registerCheckin(db, user, ctx.timeZone, {
+    seconds: tasks.length ? c.seconds : 8,
+    badges: c.badges ? readBadges(current?.badges) : [],
+    kind: !tasks.length ? "complete" : c.timeoutFirst ? "choose" : "view",
+    waitForChoice: ask,
+  });
+  if (ask)
+    ctx.say(
+      `${user.displayName}, choose your next task with !focus #1. Type !mypage to see the list.`,
+    );
+}
+
+async function handleTaskAdd(
+  args: string[],
+  ctx: MessageContext,
+  showBadges = false,
+): Promise<void> {
   const { config, userInfo, say, db } = ctx;
   const text = chatTaskText(args);
   const vars = { user: userInfo.displayName, channel: ctx.channelName, task: text };
@@ -579,11 +767,19 @@ async function handleTaskAdd(args: string[], ctx: MessageContext): Promise<void>
     openTaskCount: openTasks.length,
     isBroadcaster: userInfo.isBroadcaster,
   });
+  if (created && showBadges && ctx.lookupBadges) {
+    const badges = await viewerBadges(ctx);
+    if (badges.length) await saveBadges(db, userInfo.twitchId, badges);
+  }
   // Null: the whole list is at MAX_OPEN_TASKS, so the same "not added" reply.
   say(interpolate(created ? config.task.taskAdded : config.task.noTaskAdded, vars));
 }
 
-async function handleTaskDone(args: string[], ctx: MessageContext): Promise<void> {
+async function handleTaskDone(
+  args: string[],
+  ctx: MessageContext,
+  checkin?: CheckinOptions,
+): Promise<void> {
   const { config, userInfo, say, db } = ctx;
   const vars = { user: userInfo.displayName, channel: ctx.channelName };
 
@@ -602,12 +798,16 @@ async function handleTaskDone(args: string[], ctx: MessageContext): Promise<void
       : await getActiveTask(db, userInfo.twitchId);
 
   if (!task) {
-    say(interpolate(config.task.noTask, vars));
+    if (checkin?.enabled && (await getViewerOpenTasks(db, userInfo.twitchId)).length) {
+      say(`${userInfo.displayName}, pick a task with !focus #1 or review your list with !mypage.`);
+    } else say(interpolate(config.task.noTask, vars));
     return;
   }
 
-  await markTaskDone(db, task.id, { timeZone: ctx.timeZone });
+  const completed = await markTaskDone(db, task.id, { timeZone: ctx.timeZone });
+  if (!completed) return;
   say(interpolate(config.task.taskDone, { ...vars, task: task.text }));
+  if (checkin?.enabled) await afterCompletion(ctx, checkin, task.status === "active");
 }
 
 async function handleTaskEdit(args: string[], ctx: MessageContext): Promise<void> {
@@ -630,7 +830,11 @@ async function handleTaskEdit(args: string[], ctx: MessageContext): Promise<void
   say(interpolate(config.task.taskEdited, { ...vars, task: edit.text }));
 }
 
-async function handleTaskRemove(args: string[], ctx: MessageContext): Promise<void> {
+async function handleTaskRemove(
+  args: string[],
+  ctx: MessageContext,
+  checkin?: CheckinOptions,
+): Promise<void> {
   const { config, userInfo, say, db } = ctx;
   const vars = { user: userInfo.displayName, channel: ctx.channelName };
 
@@ -647,26 +851,48 @@ async function handleTaskRemove(args: string[], ctx: MessageContext): Promise<vo
   }
 
   await removeTask(db, task.id);
+  if (checkin?.enabled) {
+    const open = await getViewerOpenTasks(db, userInfo.twitchId);
+    if (!open.length || (open.length === 1 && checkin.autoSingle)) {
+      if (open[0] && open[0].status !== "active") await activateTask(db, open[0]);
+      await leaveCheckin(db, userInfo.twitchId);
+    }
+  }
   say(interpolate(config.task.taskRemoved, { ...vars, task: task.text }));
 }
 
-async function handleTaskFocus(args: string[], ctx: MessageContext): Promise<void> {
+async function handleTaskFocus(
+  args: string[],
+  ctx: MessageContext,
+  checkin = false,
+): Promise<void> {
   const { config, userInfo, say, db } = ctx;
   const vars = { user: userInfo.displayName, channel: ctx.channelName };
 
   const position = parsePositionArg(args[0]);
-  if (position === null) {
+  if (position === null || (checkin && args.length !== 1)) {
     say(POSITIONAL_USAGE_REPLY("!focus", userInfo.displayName));
     return;
   }
 
   const task = await getTaskAtPosition(db, userInfo.twitchId, position);
   if (!task) {
-    say(interpolate(config.task.noTask, vars));
+    say(
+      checkin
+        ? `${userInfo.displayName}, that number is not on your list. Check !mypage.`
+        : interpolate(config.task.noTask, vars),
+    );
     return;
   }
 
-  await activateTask(db, task);
+  const focused = await activateTask(db, task);
+  if (checkin) {
+    if (!focused) {
+      say(userInfo.displayName + ", check your numbers with !mypage.");
+      return;
+    }
+    await leaveCheckin(db, userInfo.twitchId);
+  }
   say(interpolate(config.task.taskCheck, { ...vars, task: task.text }));
 }
 

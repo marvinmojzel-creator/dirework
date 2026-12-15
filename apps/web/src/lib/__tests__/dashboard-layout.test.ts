@@ -104,7 +104,9 @@ describe("dashboard layout", () => {
     // inline stage only below lg, so one iframe at most.
     expect(dashboard).toContain("const sidePreview = obs.preview && obs.side;");
     expect(dashboard).toMatch(/\{sidePreview && \([\s\S]*?<ObsPreviewColumn state=\{obs\} \/>/);
-    expect(obsSources).toMatch(/\{preview && !side && src && <PreviewStage /);
+    expect(obsSources).toMatch(
+      /\{preview && !side && src &&\s*\(?\s*<PreviewStage [^>]*tasksSize=\{state.tasksSize\}/,
+    );
     expect(obsSources.match(/<iframe/g)).toHaveLength(1);
     expect(obsSources).toContain('aria-label="Close live preview"');
     // The column mounts on demand, so it must not observe user.me itself: a new observer

@@ -22,6 +22,21 @@ import { readTaskAccess, type TaskAccessLevel } from "./bot-permissions";
 
 import { normalizeAliases } from "./chat-commands";
 import {
+  CHECKIN_EFFECTS,
+  CHECKIN_LAYOUTS,
+  CHECKIN_POSITIONS,
+  CHECKIN_LIMITS,
+  DEFAULT_CHECKIN,
+  DEFAULT_TASK_DESIGN,
+  GLASS_FINISHES,
+  GLASS_RANGES,
+  GLASS_REFLECTIONS,
+  TASK_DESIGN_RANGES,
+  TASK_HEADER_ALIGNMENTS,
+  TASK_TEXT_RELIEFS,
+  TASK_TITLE_MAX_LENGTH,
+} from "./task-design";
+import {
   hasControlCharacters,
   limitPlaceholderRepeats,
   MAX_MESSAGE_TEMPLATE_BYTES,
@@ -461,6 +476,7 @@ export function buildTaskStylesConfig(row: TaskStyle): TaskStylesConfig {
 /** A task_style row as nested config, exactly as stored (no default upgrade). */
 export function nestTaskStyleRow(s: TaskStyle) {
   return {
+    design: readTaskDesign(s.designJson),
     display: {
       showDone: s.displayShowDone,
       showCount: s.displayShowCount,
@@ -751,7 +767,111 @@ const marginGroupSchema = (part: "checkbox" | "bullet") =>
     right: taskLength(`${part}.margin.right`),
   });
 
+const range = ([min, max]: readonly [number, number]) => z.int().min(min).max(max);
+
+const glassSurfaceSchema = z.object({
+  enabled: z.boolean(),
+  finish: z.enum(GLASS_FINISHES),
+  reflection: z.enum(GLASS_REFLECTIONS),
+  angle: range(GLASS_RANGES.angle),
+  reflectionStrength: range(GLASS_RANGES.reflectionStrength),
+  edgeStrength: range(GLASS_RANGES.edgeStrength),
+  thickness: range(GLASS_RANGES.thickness),
+  blur: range(GLASS_RANGES.blur),
+  milkiness: range(GLASS_RANGES.milkiness),
+  textureStrength: range(GLASS_RANGES.textureStrength),
+  textureScale: range(GLASS_RANGES.textureScale),
+  shadowDepth: range(GLASS_RANGES.shadowDepth),
+});
+
+const checkinSchema = z.object({
+  enabled: z.boolean(),
+  autoShow: z.boolean(),
+  autoCheckin: z.boolean().default(DEFAULT_CHECKIN.autoCheckin),
+  autoSingle: z.boolean().default(DEFAULT_CHECKIN.autoSingle),
+  timeoutFirst: z.boolean().default(DEFAULT_CHECKIN.timeoutFirst),
+  chooseAfterDone: z.boolean().default(DEFAULT_CHECKIN.chooseAfterDone),
+  celebrate: z.boolean().default(DEFAULT_CHECKIN.celebrate),
+  allowCheckout: z.boolean().default(DEFAULT_CHECKIN.allowCheckout),
+  seconds: range(CHECKIN_LIMITS.seconds),
+  showHelp: z.boolean(),
+  help: z.string().max(140),
+  welcome: z.string().max(48),
+  prompt: z.string().max(80),
+  badges: z.boolean(),
+  lastWeek: z.boolean(),
+  previous: z.boolean(),
+  streak: z.boolean(),
+  visits: z.boolean(),
+  open: z.boolean(),
+  countdown: z.boolean(),
+  position: z.enum(CHECKIN_POSITIONS).default(DEFAULT_CHECKIN.position),
+  panelGap: range(CHECKIN_LIMITS.panelGap).default(DEFAULT_CHECKIN.panelGap),
+  panelSize: range(CHECKIN_LIMITS.panelSize).default(DEFAULT_CHECKIN.panelSize),
+  panelAlign: range(CHECKIN_LIMITS.panelAlign).default(DEFAULT_CHECKIN.panelAlign),
+  layout: z.enum(CHECKIN_LAYOUTS),
+  effect: z.enum(CHECKIN_EFFECTS),
+  motion: range(CHECKIN_LIMITS.motion),
+  pageSize: range(CHECKIN_LIMITS.pageSize),
+  radius: range(CHECKIN_LIMITS.radius),
+  glow: range(CHECKIN_LIMITS.glow),
+  scale: range(CHECKIN_LIMITS.scale),
+  accent: cssColorSchema,
+  secondary: cssColorSchema,
+});
+
+const taskDesignSchema = z.object({
+  // Existing 0027 designs keep every glass and layout choice on upgrade.
+  checkin: checkinSchema.default(DEFAULT_CHECKIN),
+  glass: z.object({
+    lightColor: cssColorSchema,
+    panel: glassSurfaceSchema,
+    header: glassSurfaceSchema,
+    cards: glassSurfaceSchema,
+  }),
+  layout: z.object({
+    title: z.string().max(TASK_TITLE_MAX_LENGTH),
+    showHeader: z.boolean(),
+    titleAlignment: z.enum(TASK_HEADER_ALIGNMENTS),
+    showAuthorNames: z.boolean(),
+    showAuthorProgress: z.boolean(),
+    showStatusLabels: z.boolean(),
+    useTwitchColors: z.boolean(),
+    rowGap: range(TASK_DESIGN_RANGES.rowGap),
+    headerGap: range(TASK_DESIGN_RANGES.headerGap),
+    authorTint: range(TASK_DESIGN_RANGES.authorTint),
+    activeTint: range(TASK_DESIGN_RANGES.activeTint),
+  }),
+  typography: z.object({
+    relief: z.enum(TASK_TEXT_RELIEFS),
+    depth: range(TASK_DESIGN_RANGES.textDepth),
+  }),
+});
+
+export function readTaskDesign(json: string | undefined) {
+  if (!json || json === "{}") return DEFAULT_TASK_DESIGN;
+  try {
+    const stored: unknown = JSON.parse(json);
+    const design = taskDesignSchema.safeParse(stored).data;
+    if (!design) return DEFAULT_TASK_DESIGN;
+    // Upgrade the former factory copy and accent pair, preserving custom palettes and text.
+    const c = design.checkin;
+    if (c.welcome === "Dein Check-in") c.welcome = DEFAULT_CHECKIN.welcome;
+    if (c.prompt === "Woran arbeitest du zuerst?" || c.prompt === "What will you focus on?") {
+      c.prompt = DEFAULT_CHECKIN.prompt;
+    }
+    if (c.accent === "#d9b8ff" && c.secondary === "#88e9dc")
+      c.secondary = DEFAULT_CHECKIN.secondary;
+    if (c.help === "!task Neu · !today Plan · !done Fertig") c.help = DEFAULT_CHECKIN.help;
+    return design;
+  } catch {
+    return DEFAULT_TASK_DESIGN;
+  }
+}
+
 export const taskStylesInputSchema = z.object({
+  // The new design controls are a single atomic settings object.
+  design: taskDesignSchema.optional(),
   display: z
     .object({
       showDone: z.boolean().optional(),
@@ -839,6 +959,7 @@ export type TaskStylesInput = z.infer<typeof taskStylesInputSchema>;
 
 export function flattenTaskStyles(input: TaskStylesInput) {
   return {
+    ...(input.design != null && { designJson: JSON.stringify(input.design) }),
     ...(input.display?.showDone != null && { displayShowDone: input.display.showDone }),
     ...(input.display?.showCount != null && { displayShowCount: input.display.showCount }),
     ...(input.display?.useCheckboxes != null && {

@@ -18,6 +18,7 @@ import {
   restoreTask,
   startTask,
 } from "../services/task-service";
+import { settlePages } from "../services/checkin-service";
 import { MAX_OPEN_TASKS } from "../config-defaults";
 import {
   isRestorableAuthor,
@@ -35,6 +36,7 @@ const taskListFull = () =>
 export const taskRouter = router({
   /** Open tasks + newest done tasks, with index-backed counts (`listTasks`). */
   list: ownerProcedure.query(async ({ ctx }) => {
+    await settlePages(ctx.db);
     return listTasks(ctx.db);
   }),
 

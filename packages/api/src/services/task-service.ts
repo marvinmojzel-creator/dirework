@@ -18,7 +18,12 @@ import * as schema from "@dirework/db/schema";
 import { chatDisplayName, sanitizeDisplayText } from "../chat-text";
 import { MAX_OPEN_TASKS, MAX_STARTED_PER_AUTHOR } from "../config-defaults";
 import { localDay } from "../stats-days";
-import { countTaskDoneStmt, type KnownTimeZone, resolveStatsTimeZone } from "./stats-service";
+import {
+  countViewerDoneStmt,
+  countTaskDoneStmt,
+  type KnownTimeZone,
+  resolveStatsTimeZone,
+} from "./stats-service";
 
 // Single implementation of every task mutation (audit M1) — called by both
 // the tRPC task router and the bot ingest path.
@@ -330,6 +335,41 @@ export async function createTask(
   }
 }
 
+// A separated chat plan goes in as one guarded INSERT. Never add half a
+// viewer's plan or let simultaneous submissions bypass either limit.
+export async function createChatPlan(
+  db: DbClient,
+  author: TaskAuthor,
+  texts: string[],
+  isBroadcaster: boolean,
+  cap: number,
+) {
+  if (!texts.length || texts.length > cap) return [];
+  await purgeExpiredDoneTasks(db);
+  const priority = isBroadcaster ? 0 : 1;
+  const rows = sql.join(
+    texts.map((text, i) => sql`(${i},${crypto.randomUUID()},${sanitizeDisplayText(text)})`),
+    sql`, `,
+  );
+  return db
+    .insert(schema.task)
+    .select(sql`
+    with plan(pos,uid,body) as (values ${rows}),
+    base as materialized (
+      select (select count(*) from task where author_twitch_id = ${author.twitchId}
+                    and status in ('pending','active','started')) as own,
+             coalesce((select max("order") from task where priority = ${priority}),0) as last_order,
+             ${openTaskCountSql()} as total
+    )
+    select uid, ${author.twitchId}, ${author.username}, ${chatDisplayName(author.displayName, author.username)},
+      ${author.color ?? null}, body, case when pos=0 and own=0 then 'active' else 'pending' end,
+      ${priority}, last_order + 1 + pos, cast(unixepoch('subsecond') * 1000 as integer),null
+    from plan cross join base where own + ${texts.length} <= ${cap} and total + ${texts.length} <= ${MAX_OPEN_TASKS}
+    order by pos
+  `)
+    .returning();
+}
+
 /**
  * SQLite/D1 surface UNIQUE constraint failures as a message, not a code, and
  * drizzle wraps the driver error in a DrizzleQueryError whose own message
@@ -373,6 +413,7 @@ export async function completeTask(db: DbClient, id: string, timeZone?: KnownTim
         await db.batch([
           complete(),
           countTaskDoneStmt(db, { id, completedAt }, localDay(completedAt.getTime(), zone)),
+          countViewerDoneStmt(db, id, localDay(completedAt.getTime(), zone)),
         ])
       )[0],
     () => complete(),
@@ -478,6 +519,7 @@ async function completeActiveTask(
             { id: task.id, completedAt },
             localDay(completedAt.getTime(), timeZone),
           ),
+          countViewerDoneStmt(db, task.id, localDay(completedAt.getTime(), timeZone)),
           promoteNextPendingStmt(db, task.authorTwitchId),
         ])
       )[0],
@@ -554,7 +596,7 @@ export async function replaceActiveTask(
 
   const [completedRows, createdRows] = await withStatsFallback(
     async () => {
-      const [, completed, , created] = await db.batch([
+      const [, completed, , , created] = await db.batch([
         insertReplacement(),
         completeOld(),
         countTaskDoneStmt(
@@ -562,6 +604,7 @@ export async function replaceActiveTask(
           { id: activeTask.id, completedAt },
           localDay(completedAt.getTime(), timeZone),
         ),
+        countViewerDoneStmt(db, activeTask.id, localDay(completedAt.getTime(), timeZone)),
         activateReplacement(),
       ]);
       return [completed, created] as const;
@@ -855,7 +898,8 @@ export async function removeTasksByUsername(db: DbClient, username: string): Pro
 }
 
 export async function clearAllTasks(db: DbClient) {
-  return db.delete(schema.task);
+  // A board reset must not erase the plans viewers saved for their next session.
+  return db.delete(schema.task).where(ne(schema.task.status, "saved"));
 }
 
 export async function clearDoneTasks(db: DbClient) {
@@ -895,6 +939,7 @@ export async function purgeExpiredDoneTasks(db: DbClient, now: number = Date.now
 }
 
 export interface TaskCounts {
+  openByAuthor?: Record<string, number>;
   /** Pending + started + active tasks (every one is returned in the list). */
   open: number;
   /**
@@ -1025,13 +1070,16 @@ const OVERLAY_TASK_COLUMNS = {
  * the server through the bearer-token URL. Pass `doneLimit: 0` when the overlay
  * hides done tasks: the counter still gets the full done count.
  */
-export async function listOverlayTasks(db: DbClient, opts?: { doneLimit?: number }) {
+export async function listOverlayTasks(
+  db: DbClient,
+  opts?: { doneLimit?: number; activeOnly?: boolean },
+) {
   const { tasks, counts } = await readBoundedTasks(
     db,
     () =>
       db.query.task.findMany({
         columns: OVERLAY_TASK_COLUMNS,
-        where: openTasksWhere(),
+        where: opts?.activeOnly ? eq(schema.task.status, "active") : openTasksWhere(),
         limit: MAX_OPEN_TASKS,
       }),
     (limit) =>
@@ -1043,6 +1091,15 @@ export async function listOverlayTasks(db: DbClient, opts?: { doneLimit?: number
       }),
     opts?.doneLimit ?? DONE_TASK_LIST_LIMIT,
   );
+  if (opts?.activeOnly) {
+    const rows = await db
+      .select({ author: schema.task.authorTwitchId, n: sql<number>`count(*)` })
+      .from(schema.task)
+      .where(openTasksWhere())
+      .groupBy(schema.task.authorTwitchId);
+    counts.openByAuthor = Object.fromEntries(rows.map((row) => [row.author, Number(row.n)]));
+    counts.open = rows.reduce((total, row) => total + Number(row.n), 0);
+  }
   return {
     tasks: tasks.map(({ priority: _priority, order: _order, ...task }) => task),
     counts,

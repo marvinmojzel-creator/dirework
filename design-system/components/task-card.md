@@ -19,15 +19,14 @@ It reads the streamer's saved task style, not the UI tokens.
 
 ## Anatomy
 
-- **Header**: `Tasks` plus an optional `{done}/{total}` counter at `HEADER_COUNT_OPACITY`,
+- **Header**: a configurable title (default `Tasks`) plus an optional `{done}/{total}` counter at `HEADER_COUNT_OPACITY`,
   in the header font (Montserrat by default).
 - **Body**: one card per author (`AuthorGroup`), stacked `task.marginBottom` apart.
-  - **Author header**: display name in the author's Twitch chat color (falling back to
-    `task.usernameColor`) over a `AUTHOR_HEADER_TINT_PERCENT` tint of that color, plus the
-    author's `{done}/{total}` at `AUTHOR_COUNT_OPACITY`.
+  - **Author header**: optional display name and progress counter. The configurable tint
+    uses the Twitch chat color when enabled and falls back to `task.usernameColor`.
   - **Rows** (`TaskItem`): checkbox (or bullet), each drawn with `OverlayIcon` (an id from
-    `OVERLAY_ICONS`, sized by `checkbox.tickSize` / `bullet.size`), the task text, rows `TASK_ROW_GAP_PX`
-    apart with the task border radius. Task text has no length cap beyond `MAX_TASK_LEN`:
+    `OVERLAY_ICONS`, sized by `checkbox.tickSize` / `bullet.size`), and the task text.
+    Rows use the configured spacing and task border radius. Task text is bounded by `MAX_TASK_LEN`:
     it wraps (`overflow-wrap: anywhere`, so a URL or a string with no spaces breaks
     instead of running off the row) and ends in an ellipsis after `display.numberOfLines`
     lines (1–6, `TASK_LINES_MIN`/`TASK_LINES_MAX`; a row saved under the old 1–100 range
@@ -38,7 +37,9 @@ It reads the streamer's saved task style, not the UI tokens.
     sequence, and ZWJ/ZWNJ between letters, stay), turns control characters into spaces,
     and keeps at most two combining marks per letter (`limitCombiningMarks`, so Zalgo
     loses its stack) when a task or display name is stored and again at render.
-- **Active row**: a static tint of the username color (`ACTIVE_ROW_TINT_PERCENT`) plus an
+- **Glass**: the widget, header and cards share a light color. Each surface has its own material,
+  reflection, texture, rim, blur and shadow. The optional text relief applies to the whole list.
+- **Active row**: a configured static tint of the username color plus an optional
   uppercase **Active** label in that color at the end of the row, 0.55× the task font
   size but never under `ACTIVE_LABEL_MIN_PX` at the source size. No glow, no pulse.
 - **Started row** (a parked `started` task, up to two per author beside the focus): the
@@ -79,6 +80,89 @@ changed or added default fails until this spec moves with it.
 
 | Value | Source | Default |
 | --- | --- | --- |
+| `design.glass.lightColor` | `DEFAULT_TASK_STYLES` | `#d9b8ff` |
+| `design.glass.panel.enabled` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.glass.panel.finish` | `DEFAULT_TASK_STYLES` | `glossy` |
+| `design.glass.panel.reflection` | `DEFAULT_TASK_STYLES` | `ribbon` |
+| `design.glass.panel.angle` | `DEFAULT_TASK_STYLES` | `128` |
+| `design.glass.panel.reflectionStrength` | `DEFAULT_TASK_STYLES` | `56` |
+| `design.glass.panel.edgeStrength` | `DEFAULT_TASK_STYLES` | `72` |
+| `design.glass.panel.thickness` | `DEFAULT_TASK_STYLES` | `14` |
+| `design.glass.panel.blur` | `DEFAULT_TASK_STYLES` | `18` |
+| `design.glass.panel.milkiness` | `DEFAULT_TASK_STYLES` | `0` |
+| `design.glass.panel.textureStrength` | `DEFAULT_TASK_STYLES` | `52` |
+| `design.glass.panel.textureScale` | `DEFAULT_TASK_STYLES` | `210` |
+| `design.glass.panel.shadowDepth` | `DEFAULT_TASK_STYLES` | `18` |
+| `design.glass.header.enabled` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.glass.header.finish` | `DEFAULT_TASK_STYLES` | `satin` |
+| `design.glass.header.reflection` | `DEFAULT_TASK_STYLES` | `soft` |
+| `design.glass.header.angle` | `DEFAULT_TASK_STYLES` | `125` |
+| `design.glass.header.reflectionStrength` | `DEFAULT_TASK_STYLES` | `56` |
+| `design.glass.header.edgeStrength` | `DEFAULT_TASK_STYLES` | `72` |
+| `design.glass.header.thickness` | `DEFAULT_TASK_STYLES` | `11` |
+| `design.glass.header.blur` | `DEFAULT_TASK_STYLES` | `18` |
+| `design.glass.header.milkiness` | `DEFAULT_TASK_STYLES` | `0` |
+| `design.glass.header.textureStrength` | `DEFAULT_TASK_STYLES` | `52` |
+| `design.glass.header.textureScale` | `DEFAULT_TASK_STYLES` | `210` |
+| `design.glass.header.shadowDepth` | `DEFAULT_TASK_STYLES` | `0` |
+| `design.glass.cards.enabled` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.glass.cards.finish` | `DEFAULT_TASK_STYLES` | `satin` |
+| `design.glass.cards.reflection` | `DEFAULT_TASK_STYLES` | `soft` |
+| `design.glass.cards.angle` | `DEFAULT_TASK_STYLES` | `118` |
+| `design.glass.cards.reflectionStrength` | `DEFAULT_TASK_STYLES` | `62` |
+| `design.glass.cards.edgeStrength` | `DEFAULT_TASK_STYLES` | `65` |
+| `design.glass.cards.thickness` | `DEFAULT_TASK_STYLES` | `5` |
+| `design.glass.cards.blur` | `DEFAULT_TASK_STYLES` | `0` |
+| `design.glass.cards.milkiness` | `DEFAULT_TASK_STYLES` | `0` |
+| `design.glass.cards.textureStrength` | `DEFAULT_TASK_STYLES` | `52` |
+| `design.glass.cards.textureScale` | `DEFAULT_TASK_STYLES` | `150` |
+| `design.glass.cards.shadowDepth` | `DEFAULT_TASK_STYLES` | `8` |
+| `design.checkin.enabled` | `DEFAULT_TASK_STYLES` | `false` |
+| `design.checkin.autoCheckin` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.autoSingle` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.timeoutFirst` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.chooseAfterDone` | `DEFAULT_TASK_STYLES` | `false` |
+| `design.checkin.celebrate` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.allowCheckout` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.autoShow` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.seconds` | `DEFAULT_TASK_STYLES` | `30` |
+| `design.checkin.showHelp` | `DEFAULT_TASK_STYLES` | `false` |
+| `design.checkin.help` | `DEFAULT_TASK_STYLES` | `!task Add · !done Finish` |
+| `design.checkin.welcome` | `DEFAULT_TASK_STYLES` | `Your check-in` |
+| `design.checkin.prompt` | `DEFAULT_TASK_STYLES` | `Choose your focus` |
+| `design.checkin.badges` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.lastWeek` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.previous` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.streak` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.visits` | `DEFAULT_TASK_STYLES` | `false` |
+| `design.checkin.open` | `DEFAULT_TASK_STYLES` | `false` |
+| `design.checkin.countdown` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.checkin.position` | `DEFAULT_TASK_STYLES` | `right` |
+| `design.checkin.panelGap` | `DEFAULT_TASK_STYLES` | `32` |
+| `design.checkin.panelSize` | `DEFAULT_TASK_STYLES` | `90` |
+| `design.checkin.panelAlign` | `DEFAULT_TASK_STYLES` | `0` |
+| `design.checkin.layout` | `DEFAULT_TASK_STYLES` | `banner` |
+| `design.checkin.effect` | `DEFAULT_TASK_STYLES` | `rise` |
+| `design.checkin.motion` | `DEFAULT_TASK_STYLES` | `480` |
+| `design.checkin.pageSize` | `DEFAULT_TASK_STYLES` | `4` |
+| `design.checkin.radius` | `DEFAULT_TASK_STYLES` | `24` |
+| `design.checkin.glow` | `DEFAULT_TASK_STYLES` | `55` |
+| `design.checkin.scale` | `DEFAULT_TASK_STYLES` | `100` |
+| `design.checkin.accent` | `DEFAULT_TASK_STYLES` | `#d9b8ff` |
+| `design.checkin.secondary` | `DEFAULT_TASK_STYLES` | `#efd4ff` |
+| `design.layout.title` | `DEFAULT_TASK_STYLES` | `Tasks` |
+| `design.layout.showHeader` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.layout.titleAlignment` | `DEFAULT_TASK_STYLES` | `start` |
+| `design.layout.showAuthorNames` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.layout.showAuthorProgress` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.layout.showStatusLabels` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.layout.useTwitchColors` | `DEFAULT_TASK_STYLES` | `true` |
+| `design.layout.rowGap` | `DEFAULT_TASK_STYLES` | `2` |
+| `design.layout.headerGap` | `DEFAULT_TASK_STYLES` | `0` |
+| `design.layout.authorTint` | `DEFAULT_TASK_STYLES` | `6` |
+| `design.layout.activeTint` | `DEFAULT_TASK_STYLES` | `10` |
+| `design.typography.relief` | `DEFAULT_TASK_STYLES` | `flat` |
+| `design.typography.depth` | `DEFAULT_TASK_STYLES` | `1` |
 | `display.showDone` | `DEFAULT_TASK_STYLES` | `true` |
 | `display.showCount` | `DEFAULT_TASK_STYLES` | `true` |
 | `display.useCheckboxes` | `DEFAULT_TASK_STYLES` | `true` |
@@ -144,7 +228,6 @@ changed or added default fails until this spec moves with it.
 | `MORE_FOOTER_OPACITY` | `lib/overlay-view.ts` | `0.8` |
 | `AUTHOR_COUNT_OPACITY` | `lib/overlay-view.ts` | `0.8` |
 | `HEADER_COUNT_OPACITY` | `lib/overlay-view.ts` | `0.8` |
-| `TASK_ROW_GAP_PX` | `lib/overlay-view.ts` | `2` |
 
 The tints and opacities are composited by `theme-contrast.test.ts` for every preset, so
 the Active label (on its tint), the Started label (on the untinted group) and the
@@ -178,3 +261,10 @@ counters hold 4.5:1.
   streamer's (contrast-checked) color never renders as chosen.
 - **Don't** add a glow or pulse to the active row.
 - **Don't** tint a started row: the tint marks the one task being worked on right now.
+
+## Check-in mode
+
+The board receives only active rows and separate progress totals. The check-in card uses
+the viewer's own open-task order, with persistent numbers across subpages. The owner can
+enable the command strip independently. All motion respects reduced motion and a single
+timeout returns to the board even during a lost connection. Preview and OBS share the renderer.

@@ -138,18 +138,54 @@ link can use it until you regenerate the corresponding token.
 
 ## Development
 
+### Check-in and focus
+
+Enable **Check-in mode** under **Theme Center → Task style → Check-in & focus**.
+The shared board shows one active task per viewer. Under **Panel placement**,
+choose where the personal panel opens. Use a 1400 × 800 OBS source for left or
+right, 700 × 1500 for above or below, or 700 × 800 for **Replace list**.
+The URL stays the same and unused panel space stays transparent. By default, the first `!task`
+also checks you in and opens your page. A single task starts immediately. For
+multiple tasks, pick one with `!focus #2` or wait for the first open task to start
+when the countdown ends. The default is 30 seconds.
+
+| Command | What it does |
+| --- | --- |
+| `!checkin` | Join, restore saved tasks and open your personal page. |
+| `!task Read` | Add one task. |
+| `!task Read; Write; Review` | Add a list in one message. |
+| `!focus #2` | Select the second open task and return to the shared board. |
+| `!mypage` | Review your own numbered tasks without changing your focus. |
+| `!done` | Complete the current task. |
+| `!edit #2 Shop` | Rename the second open task. |
+| `!remove #2` | Delete the second open task. |
+| `!checkout` | Leave the board and save open tasks for your next check-in. |
+
+Numbers refer to your own open tasks in their current order. Check `!mypage` after
+completing or removing a task if you are unsure of its new number.
+
+The dashboard lets you adjust the countdown from 15 to 90 seconds, turn off
+automatic focus, choose whether to prompt again after `!done`, and show a
+completion animation. **Show help above the list** adds a command guide.
+
+Apply D1 migrations through `0029_focus_sessions.sql` before updating the app.
+Refresh the OBS bot source so it sends each viewer's Twitch badge IDs and versions.
+
 ### Schedule Planner Glass
 
-Öffne im Dashboard das **Theme Center** (`/dashboard/styles`). Wähle **Schedule Planner Glass**
-und speichere. Die Live-Vorschau und beide OBS-Overlays verwenden das violette Glas mit
-Lichtband, Glaskante und satinierten Aufgabenkarten. Unter **Opacity** lässt sich der Effekt
-für Timer und Aufgabenliste einzeln umschalten. Farben, Transparenz und Abmessungen lassen
-sich weiterhin im Theme Center einstellen.
+Open **Theme Center** (`/dashboard/styles`), choose **Schedule Planner Glass** and
+save your changes. Both OBS overlays and the preview use purple glass with
+reflections, illuminated edges and frosted task cards. Under **Task style**,
+customize the panel, header and cards separately. Each material has controls for
+reflections, edge light, blur, haze, texture and shadow. Adjust the title, spacing
+and status indicators in **Layout** and text relief in **Typography**.
+**Color palettes & generator** offers eight palettes and three harmonies based
+on a color of your choice. The timer glass switch is under **Timer style → Opacity**.
 
-Der Glasstil liegt in `apps/web/src/overlay-glass.css`, die Voreinstellung in
-`apps/web/src/lib/theme-presets.ts`. Diese Kopie basiert auf DireWork von MrDemonWolf, Inc.
-([Upstream-Stand](https://github.com/MrDemonWolf/dirework/commit/263a9a83f09426807042ba2dbd5e0942223293d7),
-[MIT-Lizenz](LICENSE)).
+Glass styles live in `apps/web/src/overlay-glass.css`, with presets in
+`apps/web/src/lib/theme-presets.ts`. This copy is based on DireWork by MrDemonWolf, Inc.
+([upstream revision](https://github.com/MrDemonWolf/dirework/commit/263a9a83f09426807042ba2dbd5e0942223293d7),
+[MIT license](LICENSE)).
 
 ### Prerequisites
 

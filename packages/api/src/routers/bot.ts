@@ -16,6 +16,7 @@ import {
   isBuiltinCommandName,
   MAX_RELAYED_MESSAGE_LENGTH,
   normalizeAliasToken,
+  readTaskDesign,
   twitchAuthorColorSchema,
   TWITCH_LOGIN_PATTERN,
 } from "../config-shared";
@@ -36,7 +37,7 @@ import {
   resolveChannelLogin,
   revokePreviousChatToken,
 } from "../services/twitch-auth";
-import { lookupFollow } from "../services/twitch-helix";
+import { lookupBadges, lookupFollow } from "../services/twitch-helix";
 
 // The browser bot page (/bot/<token>) holds the Twitch IRC-over-WebSocket
 // connection and relays every chat line here. These procedures are stateless —
@@ -80,6 +81,11 @@ export const botIngestInputSchema = z.object({
   // holder of it could already run any command as the broadcaster.
   isVip: z.boolean().default(false),
   isSubscriber: z.boolean().default(false),
+  badges: z
+    .array(z.string().regex(/^[a-zA-Z0-9_-]{1,48}\/[a-zA-Z0-9_-]{1,32}$/))
+    .max(6)
+    .optional()
+    .catch(undefined),
   targetUsername: twitchLoginInput.optional(),
   // PRIVMSG `id` tag, used to dedupe relays from multiple open bot pages.
   // Lenient on purpose: an id that doesn't match the expected shape is dropped
@@ -286,8 +292,20 @@ export const botRouter = router({
           // Another open bot page may already have relayed this exact message —
           // running it again would double-apply the command and its replies.
           claim: messageId ? () => claimChatMessage(ctx.db, messageId) : undefined,
-          // Only reached for a task-creating command at the "followers" level, from a viewer
-          // with no fresh follower_check row: one Helix call as the bot.
+          // Only participants with badge display enabled need the cached catalogs.
+          lookupBadges: async () => {
+            if (!owner?.twitchId || !input.badges?.length) return [];
+            return lookupBadges(
+              ctx.db,
+              { clientId: env.TWITCH_CLIENT_ID, clientSecret: env.TWITCH_CLIENT_SECRET },
+              owner.twitchId,
+              input.badges,
+            );
+          },
+          readCheckin: async () => {
+            const row = await ctx.db.query.taskStyle.findFirst({ columns: { designJson: true } });
+            return readTaskDesign(row?.designJson).checkin;
+          },
           lookupFollow: async () => {
             if (!owner?.twitchId) return "unavailable";
             return lookupFollow(

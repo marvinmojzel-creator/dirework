@@ -5,6 +5,8 @@ import { DEMO_SESSION } from "@dirework/overlay-kit";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import { checkinPlacement, taskSourceSize } from "../checkin-layout";
+import { DEFAULT_CHECKIN } from "@dirework/api/task-design";
 import { cn } from "@/lib/utils";
 import {
   PREVIEW_BACKDROPS,
@@ -111,4 +113,39 @@ describe("sourceSizeLabel", () => {
     expect(sourceSizeLabel(TIMER_SOURCE_FALLBACK)).toBe("300 × 300");
     expect(sourceSizeLabel(TASKS_SOURCE)).toBe("700 × 800");
   });
+});
+
+describe("check-in placement", () => {
+  const base = { ...DEFAULT_CHECKIN, enabled: true };
+  it("leaves normal and replacement sources at the original size", () => {
+    for (const c of [DEFAULT_CHECKIN, { ...base, position: "replace" as const }]) {
+      expect(taskSourceSize(c)).toEqual(TASKS_SOURCE);
+      expect(checkinPlacement(c)).toBeNull();
+    }
+  });
+  for (const position of ["left", "right", "above", "below"] as const) {
+    it(`keeps both panels in bounds and the board fixed when opening ${position}`, () => {
+      const c = { ...base, position };
+      const { board, frame } = checkinPlacement(c)!;
+      const source = taskSourceSize(c);
+      expect(source).toEqual({ width: frame.width + 32, height: frame.height + 32 });
+      const { tasks } = previewSceneLayout(TIMER_SOURCE_FALLBACK, source);
+      expect(tasks.y + tasks.height).toBeLessThanOrEqual(STREAM_CANVAS.height);
+      for (const panelGap of [0, 32, 160])
+        for (const panelSize of [40, 90, 100]) {
+          const next = checkinPlacement({ ...c, panelGap, panelSize, panelAlign: 75 })!;
+          const p = next.panel;
+          expect(next.board).toEqual(board);
+          expect(Math.min(p.left, p.top)).toBeGreaterThanOrEqual(0);
+          expect(p.left + p.width).toBeLessThanOrEqual(frame.width);
+          expect(p.top + p.height).toBeLessThanOrEqual(frame.height);
+          const horizontal = position === "left" || position === "right";
+          const gap = horizontal
+            ? Math.max(p.left - board.left - board.width, board.left - p.left - p.width)
+            : Math.max(p.top - board.top - board.height, board.top - p.top - p.height);
+          expect(gap).toBe(panelGap);
+          expect(horizontal ? next.anchor.y : next.anchor.x).toBe(75);
+        }
+    });
+  }
 });

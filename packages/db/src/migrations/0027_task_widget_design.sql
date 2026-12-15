@@ -1,0 +1,1 @@
+ALTER TABLE `task_style` ADD `design_json` text DEFAULT '{}' NOT NULL;

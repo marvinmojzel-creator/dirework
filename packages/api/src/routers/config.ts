@@ -21,6 +21,7 @@ import {
 } from "../config-shared";
 import { ownerProcedure, router } from "../index";
 import { blockViewer, setBotMuted, streamerLogin, unblockViewer } from "../services/bot-moderation";
+import { finishChoices } from "../services/checkin-service";
 import { ensureBotConfig, ensureSingletons } from "../services/provision";
 import { definedValues, hasValues, updateSingleton } from "../services/singleton";
 import {
@@ -75,6 +76,10 @@ export const configRouter = router({
     const labelsPatch = definedValues(flattenWithFieldMap(PHASE_LABEL_FIELDS, input.phaseLabels));
     // An empty SET is a SQL error, so only the groups that changed are written.
     const statements = [
+      ...(input.taskStyles.design?.checkin.enabled === false &&
+      buildTaskStylesConfig(before.taskStyle).design.checkin.enabled
+        ? [finishChoices(ctx.db, Number.MAX_SAFE_INTEGER), ctx.db.delete(schema.checkinSlot)]
+        : []),
       ...(hasValues(timerStylePatch)
         ? [
             ctx.db

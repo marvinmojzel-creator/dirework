@@ -3,6 +3,7 @@ import { MAX_STARTED_PER_AUTHOR } from "@dirework/api/config-defaults";
 export interface Task {
   id: string;
   authorTwitchId?: string;
+  badges?: { label: string; image?: string }[];
   authorDisplayName: string;
   authorColor: string | null;
   text: string;
